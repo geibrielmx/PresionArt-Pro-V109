@@ -19,21 +19,21 @@ const products: Product[] = [
     name: 'Classic Aviator',
     description: 'Timeless aviator sunglasses with a modern twist.',
     price: 129.99,
-    imageUrl: 'https://picsum.photos/200/300', // Replace with actual image URL
+    imageUrl: '/images/aviator-sunglasses.jpg',
   },
   {
     id: 2,
     name: 'Sporty Wraparound',
     description: 'Durable wraparound sunglasses for active lifestyles.',
     price: 99.99,
-    imageUrl: 'https://picsum.photos/200/301', // Replace with actual image URL
+    imageUrl: '/images/sporty-sunglasses.jpg',
   },
   {
     id: 3,
     name: 'Vintage Round',
     description: 'Retro round sunglasses for a classic look.',
     price: 119.99,
-    imageUrl: 'https://picsum.photos/200/302', // Replace with actual image URL
+    imageUrl: '/images/round-sunglasses.jpg',
   },
 ];
 
