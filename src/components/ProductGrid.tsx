@@ -19,21 +19,21 @@ const products: Product[] = [
     name: 'Classic Aviator',
     description: 'Timeless aviator sunglasses with a modern twist.',
     price: 129.99,
-    imageUrl: 'https://images.unsplash.com/photo-1507518857898-97b78a5049c5?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=2070&q=80',
+    imageUrl: 'https://images.unsplash.com/photo-1533057148595-483054e55493?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=2070&q=80',
   },
   {
     id: 2,
     name: 'Sporty Wraparound',
     description: 'Durable wraparound sunglasses for active lifestyles.',
     price: 99.99,
-    imageUrl: 'https://images.unsplash.com/photo-1534452205993-fca063e9e5c1?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=2070&q=80',
+    imageUrl: 'https://images.unsplash.com/photo-1581147916460-79af863c1149?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=2070&q=80',
   },
   {
     id: 3,
     name: 'Vintage Round',
     description: 'Retro round sunglasses for a classic look.',
     price: 119.99,
-    imageUrl: 'https://images.unsplash.com/photo-1585386917148-148b6a13681c?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=987&q=80',
+    imageUrl: 'https://images.unsplash.com/photo-1585470103784-506e6294419a?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=987&q=80',
   },
 ];
 
@@ -70,4 +70,3 @@ const ProductGrid: React.FC = () => {
 };
 
 export default ProductGrid;
-
