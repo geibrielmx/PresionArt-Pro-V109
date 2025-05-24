@@ -49,7 +49,7 @@ const DataManagementControls: React.FC<DataManagementControlsProps> = ({
   };
 
   const handleShareWhatsApp = () => {
-    let message = `Hola, quiero compartirte mis datos de PresionArt Pro.\n\n`;
+    let message = `Hola, te comparto mis datos de PresionArt Pro.\n\n`;
     if (patientInfo) {
       message += `Paciente: ${patientInfo.name}\n`;
     }
@@ -57,7 +57,7 @@ const DataManagementControls: React.FC<DataManagementControlsProps> = ({
       const latestReading = readings[0]; // Assuming readings are sorted with latest first
       message += `Última lectura (${format(new Date(latestReading.date), 'dd MMM yyyy, HH:mm', { locale: es })}): ${latestReading.systolic}/${latestReading.diastolic} mmHg, Pulso: ${latestReading.pulse} lpm\n`;
     }
-    message += `\nTe recomiendo usar la función "Descargar Datos" en la app PresionArt Pro para obtener el archivo completo si lo necesitas.`;
+    message += `\nPor favor, adjunta el archivo 'presionart_pro_datos.json' que puedes generar con el botón "Descargar Datos" en la aplicación.`;
     
     const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, '_blank');
@@ -65,8 +65,8 @@ const DataManagementControls: React.FC<DataManagementControlsProps> = ({
 
   const handleShareEmail = () => {
     const subject = `Mis datos de PresionArt Pro${patientInfo?.name ? ` - ${patientInfo.name}` : ''}`;
-    let body = `Hola,\n\nQuiero compartirte mis datos de la aplicación PresionArt Pro.\n`;
-    body += `Te sugiero usar la función "Descargar Datos" en la app para obtener el archivo JSON completo, y luego puedes adjuntarlo a un correo o mensaje.\n\nResumen:\n`;
+    let body = `Hola,\n\nTe comparto mis datos de la aplicación PresionArt Pro.\n`;
+    body += `Por favor, adjunta el archivo 'presionart_pro_datos.json' a este correo. Puedes generar este archivo usando el botón "Descargar Datos" en la aplicación.\n\nResumen:\n`;
 
     if (patientInfo) {
       body += `Paciente: ${patientInfo.name}\n`;
@@ -95,25 +95,25 @@ const DataManagementControls: React.FC<DataManagementControlsProps> = ({
           Gestión de Datos
         </CardTitle>
         <CardDescription>
-          Administra, descarga, carga o comparte tus datos. Para compartir el archivo completo, primero descárgalo.
+          Administra tus datos. Para compartir, primero usa "Descargar Datos" para obtener el archivo JSON, luego usa los botones de WhatsApp/Email para redactar un mensaje y adjunta el archivo manualmente.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
         <Button onClick={onDownload} variant="outline" className="w-full">
           <DownloadIcon className="mr-2 h-4 w-4" />
-          Descargar
+          Descargar Datos
         </Button>
         <Button onClick={onUpload} variant="outline" className="w-full">
           <UploadIcon className="mr-2 h-4 w-4" />
-          Cargar (.json)
+          Cargar Datos (.json)
         </Button>
          <Button onClick={handleShareWhatsApp} variant="outline" className="w-full">
           <MessageSquareShareIcon className="mr-2 h-4 w-4" />
-          WhatsApp
+          Preparar WhatsApp
         </Button>
         <Button onClick={handleShareEmail} variant="outline" className="w-full">
           <MailIcon className="mr-2 h-4 w-4" />
-          Email
+          Preparar Email
         </Button>
         <AlertDialog>
           <AlertDialogTrigger asChild>
@@ -143,3 +143,6 @@ const DataManagementControls: React.FC<DataManagementControlsProps> = ({
 };
 
 export default DataManagementControls;
+
+
+    
