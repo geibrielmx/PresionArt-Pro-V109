@@ -9,7 +9,7 @@ import type { BloodPressureReading } from '@/app/page';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Trash2Icon, ListChecksIcon, AlertTriangleIcon } from 'lucide-react';
+import { Trash2Icon, ListChecksIcon, AlertTriangleIcon, ChevronUpIcon, ChevronDownIcon } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,27 +26,34 @@ import { Badge } from "@/components/ui/badge";
 interface ReadingsListProps {
   readings: BloodPressureReading[];
   onDeleteReading: (id: string) => void;
+  onMoveReading: (id: string, direction: 'up' | 'down') => void;
 }
 
-const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading }) => {
+const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading, onMoveReading }) => {
 
   const getStatusInfo = (systolic: number, diastolic: number): { text: string; colorClass: string; badgeVariant: "default" | "secondary" | "destructive" | "outline" } => {
     if (systolic < 90 || diastolic < 60) return { text: 'Baja', colorClass: 'text-blue-600 dark:text-blue-400', badgeVariant: 'outline' };
     if (systolic < 120 && diastolic < 80) return { text: 'Óptima', colorClass: 'text-green-600 dark:text-green-400', badgeVariant: 'default' };
-    if (systolic >= 120 && systolic <= 129 && diastolic < 80) return { text: 'Normal', colorClass: 'text-yellow-600 dark:text-yellow-400', badgeVariant: 'secondary' }; // AHA: Elevated, ESC: Normal
-    if ((systolic >= 130 && systolic <= 139) || (diastolic >= 80 && diastolic <= 89)) return { text: 'Normal-Alta', colorClass: 'text-orange-500 dark:text-orange-400', badgeVariant: 'secondary' }; // AHA: Stage 1, ESC: High-Normal
-    if ((systolic >= 140 && systolic <= 159) || (diastolic >= 90 && diastolic <= 99)) return { text: 'Hipertensión Grado 1', colorClass: 'text-red-500 dark:text-red-400', badgeVariant: 'destructive' }; // AHA: Stage 2, ESC: Grade 1
-    if ((systolic >= 160 && systolic < 180) || (diastolic >= 100 && diastolic < 110)) return { text: 'Hipertensión Grado 2', colorClass: 'text-red-600 dark:text-red-500', badgeVariant: 'destructive' }; // ESC: Grade 2
-    if (systolic >= 180 || diastolic >= 110) return { text: 'Hipertensión Grado 3 / Crisis', colorClass: 'text-red-700 dark:text-red-600 font-bold', badgeVariant: 'destructive' }; // ESC: Grade 3 / Hypertensive Crisis (AHA also considers >=180 systolic OR >=120 diastolic as crisis)
+    if (systolic >= 120 && systolic <= 129 && diastolic < 80) return { text: 'Normal', colorClass: 'text-yellow-600 dark:text-yellow-400', badgeVariant: 'secondary' };
+    if ((systolic >= 130 && systolic <= 139) || (diastolic >= 80 && diastolic <= 89)) return { text: 'Normal-Alta', colorClass: 'text-orange-500 dark:text-orange-400', badgeVariant: 'secondary' };
+    if ((systolic >= 140 && systolic <= 159) || (diastolic >= 90 && diastolic <= 99)) return { text: 'Hipertensión Grado 1', colorClass: 'text-red-500 dark:text-red-400', badgeVariant: 'destructive' };
+    if ((systolic >= 160 && systolic < 180) || (diastolic >= 100 && diastolic < 110)) return { text: 'Hipertensión Grado 2', colorClass: 'text-red-600 dark:text-red-500', badgeVariant: 'destructive' };
+    if (systolic >= 180 || diastolic >= 110) return { text: 'Hipertensión Grado 3 / Crisis', colorClass: 'text-red-700 dark:text-red-600 font-bold', badgeVariant: 'destructive' };
     return { text: 'N/D', colorClass: 'text-muted-foreground', badgeVariant: 'outline' };
   };
 
+  // For the summary, always find the chronologically latest reading
+  const chronologicallyLatestReading = readings.length > 0
+    ? [...readings].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]
+    : null;
+  
+  const latestStatusInfo = chronologicallyLatestReading 
+    ? getStatusInfo(chronologicallyLatestReading.systolic, chronologicallyLatestReading.diastolic)
+    : null;
 
-  const sortedReadings = [...readings].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
-  if (sortedReadings.length === 0) {
+  if (readings.length === 0) {
     return (
-      <Card className="shadow-lg min-h-[calc(theme(spacing.96)_+_theme(spacing.20))] flex flex-col"> {/* Adjusted min-height */}
+      <Card className="shadow-lg min-h-[calc(theme(spacing.96)_+_theme(spacing.20))] flex flex-col">
         <CardHeader>
           <CardTitle className="flex items-center text-xl">
             <ListChecksIcon className="mr-2 h-5 w-5 text-primary" />
@@ -60,9 +67,6 @@ const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading }
     );
   }
   
-  const latestReading = sortedReadings[0];
-  const latestStatus = getStatusInfo(latestReading.systolic, latestReading.diastolic);
-
   return (
     <Card className="shadow-lg">
       <CardHeader>
@@ -70,21 +74,21 @@ const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading }
           <ListChecksIcon className="mr-2 h-5 w-5 text-primary" />
           Historial de Lecturas
         </CardTitle>
-        {latestReading && (
+        {chronologicallyLatestReading && latestStatusInfo && (
              <CardDescription>
-                Última lectura: {format(new Date(latestReading.date), "dd MMM yyyy, p", { locale: es })} - <span className={`font-semibold ${latestStatus.colorClass}`}>{latestReading.systolic}/{latestReading.diastolic} mmHg</span> (Pulso: {latestReading.pulse} lpm, Mano: {latestReading.hand}). Estado: <Badge variant={latestStatus.badgeVariant} className={`${status.colorClass} border-current`}>{latestStatus.text}</Badge>.
-                {(latestStatus.text.includes('Hipertensión Grado') || latestStatus.text.includes('Crisis')) && (
+                Última lectura (cronológica): {format(new Date(chronologicallyLatestReading.date), "dd MMM yyyy, p", { locale: es })} - <span className={`font-semibold ${latestStatusInfo.colorClass}`}>{chronologicallyLatestReading.systolic}/{chronologicallyLatestReading.diastolic} mmHg</span> (Pulso: {chronologicallyLatestReading.pulse} lpm, Mano: {chronologicallyLatestReading.hand}). Estado: <Badge variant={latestStatusInfo.badgeVariant} className={`${latestStatusInfo.colorClass} border-current`}>{latestStatusInfo.text}</Badge>.
+                {(latestStatusInfo.text.includes('Hipertensión Grado') || latestStatusInfo.text.includes('Crisis')) && (
                     <span className="ml-2 text-destructive flex items-center text-xs"><AlertTriangleIcon className="h-4 w-4 mr-1"/> Consulte a su médico.</span>
                 )}
             </CardDescription>
         )}
       </CardHeader>
       <CardContent>
-        {/* Adjusted height to be more dynamic based on typical form heights on the left */}
         <ScrollArea className="h-[calc(theme(spacing.96)_+_theme(spacing.20))] w-full pr-1"> 
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-[50px]">Mover</TableHead>
                 <TableHead className="w-[90px]">Fecha</TableHead>
                 <TableHead className="w-[70px]">Hora</TableHead>
                 <TableHead className="text-right w-[50px]">Sis.</TableHead>
@@ -93,14 +97,38 @@ const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading }
                 <TableHead className="w-[80px]">Mano</TableHead>
                 <TableHead className="w-[150px]">Estado</TableHead>
                 <TableHead className="min-w-[100px]">Notas</TableHead>
-                <TableHead className="text-right w-[70px]">Acción</TableHead>
+                <TableHead className="text-right w-[70px]">Eliminar</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {sortedReadings.map((reading) => {
+              {readings.map((reading, index) => {
                 const status = getStatusInfo(reading.systolic, reading.diastolic);
                 return (
                   <TableRow key={reading.id}>
+                    <TableCell className="py-1 px-1 text-xs">
+                      <div className="flex flex-col">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-5 w-5 text-muted-foreground hover:text-primary"
+                          onClick={() => onMoveReading(reading.id, 'up')}
+                          disabled={index === 0}
+                          title="Mover hacia arriba"
+                        >
+                          <ChevronUpIcon className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-5 w-5 text-muted-foreground hover:text-primary"
+                          onClick={() => onMoveReading(reading.id, 'down')}
+                          disabled={index === readings.length - 1}
+                          title="Mover hacia abajo"
+                        >
+                          <ChevronDownIcon className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </TableCell>
                     <TableCell className="py-2 px-2 text-xs">{format(new Date(reading.date), 'dd MMM yy', { locale: es })}</TableCell>
                     <TableCell className="py-2 px-2 text-xs">{format(new Date(reading.date), 'p', { locale: es })}</TableCell>
                     <TableCell className={`text-right font-medium ${status.colorClass} py-2 px-2 text-xs`}>{reading.systolic}</TableCell>
@@ -151,3 +179,4 @@ const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading }
 };
 
 export default ReadingsList;
+
