@@ -8,13 +8,11 @@ import BloodPressureChart from '@/components/BloodPressureChart';
 import PatientInfoForm from '@/components/PatientInfoForm';
 import DataManagementControls from '@/components/DataManagementControls';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
-import { HeartPulseIcon, Trash2Icon } from 'lucide-react';
+import { HeartPulseIcon } from 'lucide-react';
 
 export interface BloodPressureReading {
   id: string;
-  date: string; 
+  date: string;
   systolic: number;
   diastolic: number;
   pulse: number;
@@ -26,6 +24,7 @@ export interface PatientInfo {
   name: string;
   weight: string;
   height: string;
+  photoDataUri?: string;
 }
 
 export interface AppData {
@@ -34,8 +33,8 @@ export interface AppData {
   appVersion: string;
 }
 
-const APP_VERSION = "1.0.0";
-const LOCAL_STORAGE_KEY = 'presionArtProData_v1';
+const APP_VERSION = "1.0.1"; // Incremented version
+const LOCAL_STORAGE_KEY = 'presionArtProData_v1'; // Keeping key same for now, or implement migration
 
 export default function Home() {
   const [patientInfo, setPatientInfo] = useState<PatientInfo | null>(null);
@@ -49,19 +48,26 @@ export default function Home() {
     if (storedData) {
       try {
         const parsedData: AppData = JSON.parse(storedData);
-        if (parsedData.appVersion === APP_VERSION) {
-          setPatientInfo(parsedData.patientInfo);
-          setReadings(parsedData.readings);
+        // Basic check for appVersion existence. For more complex migrations, version check would be more robust.
+        if (parsedData.appVersion) {
+            setPatientInfo(parsedData.patientInfo);
+            setReadings(parsedData.readings);
         } else {
-          // Handle potential data migration or clearing if versions mismatch significantly
-          console.warn("Versión de datos desactualizada. Se podrían perder algunos datos o configuraciones.");
-          // For now, try to load what we can
-          setPatientInfo(parsedData.patientInfo || null);
-          setReadings(parsedData.readings || []);
+            // Attempt to load old data structure if appVersion is missing
+            // This is a simplified fallback, a real migration might be needed for complex changes
+            const oldData = parsedData as any;
+            setPatientInfo({
+                name: oldData.patientInfo?.name || '',
+                weight: oldData.patientInfo?.weight || '',
+                height: oldData.patientInfo?.height || '',
+                photoDataUri: oldData.patientInfo?.photoDataUri // try to load photo if exists
+            });
+            setReadings(oldData.readings || []);
+            console.warn("Datos cargados desde una versión anterior o sin versión. Se recomienda verificar la información.");
         }
       } catch (error) {
         console.error("Fallo al parsear datos de localStorage", error);
-        localStorage.removeItem(LOCAL_STORAGE_KEY); // Clear corrupted data
+        localStorage.removeItem(LOCAL_STORAGE_KEY);
       }
     }
   }, []);
@@ -83,7 +89,7 @@ export default function Home() {
       id: new Date().toISOString() + Math.random().toString(36).substring(2, 15),
       date: new Date().toISOString(),
     };
-    setReadings((prevReadings) => [newReading, ...prevReadings]);
+    setReadings((prevReadings) => [newReading, ...prevReadings].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
   };
 
   const deleteReading = (id: string) => {
@@ -112,23 +118,31 @@ export default function Home() {
         try {
           const text = e.target?.result as string;
           const parsedData: AppData = JSON.parse(text);
-          // Basic validation
           if (parsedData && typeof parsedData.appVersion === 'string' && Array.isArray(parsedData.readings)) {
             setPatientInfo(parsedData.patientInfo || null);
-            setReadings(parsedData.readings);
-            // Optionally, notify user of successful upload
+            setReadings(parsedData.readings.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
           } else {
-            console.error("Archivo JSON inválido o formato incorrecto.");
-            // Notify user of error
+            // Try to parse older data format without appVersion
+            const oldParsedData = JSON.parse(text) as any;
+            if (oldParsedData && Array.isArray(oldParsedData.readings)) {
+                 setPatientInfo({
+                    name: oldParsedData.patientInfo?.name || '',
+                    weight: oldParsedData.patientInfo?.weight || '',
+                    height: oldParsedData.patientInfo?.height || '',
+                    photoDataUri: oldParsedData.patientInfo?.photoDataUri
+                });
+                setReadings(oldParsedData.readings.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+                console.warn("Datos cargados desde un archivo sin versión. Se recomienda verificar la información.");
+            } else {
+                console.error("Archivo JSON inválido o formato incorrecto.");
+            }
           }
         } catch (error) {
           console.error("Error al leer o parsear el archivo:", error);
-          // Notify user of error
         }
       };
       reader.readAsText(file);
     }
-    // Reset file input to allow uploading the same file again if needed
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -138,13 +152,11 @@ export default function Home() {
     setPatientInfo(null);
     setReadings([]);
     localStorage.removeItem(LOCAL_STORAGE_KEY);
-    // Notify user that data has been cleared
   };
   
   const triggerFileUpload = () => {
     fileInputRef.current?.click();
   };
-
 
   if (!mounted) {
     return (
@@ -176,12 +188,12 @@ export default function Home() {
         </div>
       </header>
       
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start mb-8">
-        <div className="md:col-span-1 space-y-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start mb-8">
+        <div className="lg:col-span-1 space-y-8">
           <PatientInfoForm currentData={patientInfo} onSave={handleSavePatientInfo} />
           <BloodPressureForm onAddReading={addReading} />
         </div>
-        <div className="md:col-span-2">
+        <div className="lg:col-span-2">
            <ReadingsList readings={readings} onDeleteReading={deleteReading} />
         </div>
       </div>
@@ -198,7 +210,6 @@ export default function Home() {
         accept=".json"
         className="hidden"
       />
-
 
       {readings.length > 1 && (
         <Card className="mt-8 shadow-lg">
