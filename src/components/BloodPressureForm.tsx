@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import type { BloodPressureReading } from '@/app/page'; // Ensure correct import path
+import type { BloodPressureReading } from '@/app/page';
 import { useToast } from '@/hooks/use-toast';
 import { PlusCircleIcon } from 'lucide-react';
 
@@ -30,32 +30,32 @@ const BloodPressureForm: React.FC<BloodPressureFormProps> = ({ onAddReading }) =
 
     if (isNaN(systolicNum) || systolicNum <= 30 || systolicNum >= 300) {
       toast({
-        title: 'Invalid Systolic Value',
-        description: 'Systolic pressure must be a number between 30 and 300.',
+        title: 'Valor Sistólico Inválido',
+        description: 'La presión sistólica debe ser un número entre 30 y 300.',
         variant: 'destructive',
       });
       return;
     }
     if (isNaN(diastolicNum) || diastolicNum <= 30 || diastolicNum >= 200) {
        toast({
-        title: 'Invalid Diastolic Value',
-        description: 'Diastolic pressure must be a number between 30 and 200.',
+        title: 'Valor Diastólico Inválido',
+        description: 'La presión diastólica debe ser un número entre 30 y 200.',
         variant: 'destructive',
       });
       return;
     }
     if (isNaN(pulseNum) || pulseNum <= 30 || pulseNum >= 250) {
       toast({
-        title: 'Invalid Pulse Value',
-        description: 'Pulse must be a number between 30 and 250.',
+        title: 'Valor de Pulso Inválido',
+        description: 'El pulso debe ser un número entre 30 y 250.',
         variant: 'destructive',
       });
       return;
     }
     if (systolicNum <= diastolicNum) {
       toast({
-        title: 'Logical Error',
-        description: 'Systolic pressure should typically be higher than diastolic pressure.',
+        title: 'Error Lógico',
+        description: 'La presión sistólica normalmente debe ser más alta que la diastólica.',
         variant: 'destructive',
       });
       return;
@@ -68,8 +68,8 @@ const BloodPressureForm: React.FC<BloodPressureFormProps> = ({ onAddReading }) =
     setPulse('');
     setNotes('');
     toast({
-      title: 'Reading Saved',
-      description: 'Your blood pressure reading has been successfully recorded.',
+      title: 'Lectura Guardada',
+      description: 'Tu lectura de presión arterial ha sido registrada exitosamente.',
       variant: 'default',
       className: 'bg-green-500 text-white',
     });
@@ -80,65 +80,65 @@ const BloodPressureForm: React.FC<BloodPressureFormProps> = ({ onAddReading }) =
       <CardHeader>
         <CardTitle className="flex items-center text-xl">
           <PlusCircleIcon className="mr-2 h-5 w-5 text-primary" />
-          Add New Reading
+          Añadir Nueva Lectura
         </CardTitle>
-        <CardDescription>Enter your latest blood pressure and pulse measurements.</CardDescription>
+        <CardDescription>Introduce tus últimas mediciones de presión arterial y pulso.</CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit}>
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="systolic">Systolic (mmHg)</Label>
+            <Label htmlFor="systolic">Sistólica (mmHg)</Label>
             <Input
               id="systolic"
               type="number"
               value={systolic}
               onChange={(e) => setSystolic(e.target.value)}
-              placeholder="e.g., 120"
+              placeholder="ej., 120"
               required
               min="30"
               max="300"
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="diastolic">Diastolic (mmHg)</Label>
+            <Label htmlFor="diastolic">Diastólica (mmHg)</Label>
             <Input
               id="diastolic"
               type="number"
               value={diastolic}
               onChange={(e) => setDiastolic(e.target.value)}
-              placeholder="e.g., 80"
+              placeholder="ej., 80"
               required
               min="30"
               max="200"
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="pulse">Pulse (bpm)</Label>
+            <Label htmlFor="pulse">Pulso (lpm)</Label>
             <Input
               id="pulse"
               type="number"
               value={pulse}
               onChange={(e) => setPulse(e.target.value)}
-              placeholder="e.g., 70"
+              placeholder="ej., 70"
               required
               min="30"
               max="250"
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="notes">Notes (Optional)</Label>
+            <Label htmlFor="notes">Notas (Opcional)</Label>
             <Textarea
               id="notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g., feeling stressed, after medication"
+              placeholder="ej., sintiéndome estresado, después de la medicación"
               rows={3}
             />
           </div>
         </CardContent>
         <CardFooter>
           <Button type="submit" className="w-full bg-primary hover:bg-primary/90">
-            Save Reading
+            Guardar Lectura
           </Button>
         </CardFooter>
       </form>

@@ -3,8 +3,9 @@
 
 import React from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine } from 'recharts';
-import type { BloodPressureReading } from '@/app/page'; // Ensure correct import path
+import type { BloodPressureReading } from '@/app/page';
 import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 
@@ -15,7 +16,7 @@ interface BloodPressureChartProps {
 const BloodPressureChart: React.FC<BloodPressureChartProps> = ({ readings }) => {
   const chartData = readings
     .map(r => ({
-      name: format(new Date(r.date), 'MMM dd HH:mm'), // Formatted for X-axis label
+      name: format(new Date(r.date), 'dd MMM HH:mm', { locale: es }), // Formatted for X-axis label
       dateObj: new Date(r.date), // For sorting
       systolic: r.systolic,
       diastolic: r.diastolic,
@@ -24,7 +25,7 @@ const BloodPressureChart: React.FC<BloodPressureChartProps> = ({ readings }) => 
     .sort((a, b) => a.dateObj.getTime() - b.dateObj.getTime());
 
   if (readings.length < 2) {
-    return <p className="text-muted-foreground text-center py-6">Not enough data to display a chart. At least two readings are needed to show trends.</p>;
+    return <p className="text-muted-foreground text-center py-6">No hay suficientes datos para mostrar un gráfico. Se necesitan al menos dos lecturas para mostrar tendencias.</p>;
   }
   
   const allBpValues = readings.flatMap(r => [r.systolic, r.diastolic]);
@@ -32,8 +33,8 @@ const BloodPressureChart: React.FC<BloodPressureChartProps> = ({ readings }) => 
   const maxBp = Math.max(...allBpValues);
   
   const yDomainBp: [number | string, number | string] = [
-    Math.max(0, Math.floor((minBp - 10) / 10) * 10), // Ensure domain starts at a multiple of 10, not below 0
-    Math.ceil((maxBp + 10) / 10) * 10,      // Ensure domain ends at a multiple of 10
+    Math.max(0, Math.floor((minBp - 10) / 10) * 10), 
+    Math.ceil((maxBp + 10) / 10) * 10,      
   ];
 
   const CustomTooltip = ({ active, payload, label }: any) => {
@@ -43,12 +44,12 @@ const BloodPressureChart: React.FC<BloodPressureChartProps> = ({ readings }) => 
           <p className="label text-sm font-medium text-popover-foreground">{`${label}`}</p>
           {payload.map((entry: any, index: number) => (
             <p key={`item-${index}`} style={{ color: entry.color }} className="text-xs">
-              {`${entry.name}: ${entry.value} ${entry.name.includes('Pulse') ? 'bpm' : 'mmHg'}`}
+              {`${entry.name}: ${entry.value} ${entry.name.includes('Pulso') ? 'lpm' : 'mmHg'}`}
             </p>
           ))}
            {payload[0] && payload[1] && (
             <p className="text-xs text-muted-foreground mt-1">
-              BP: {payload.find(p => p.dataKey === 'systolic')?.value}/{payload.find(p => p.dataKey === 'diastolic')?.value} mmHg
+              PA: {payload.find(p => p.dataKey === 'systolic')?.value}/{payload.find(p => p.dataKey === 'diastolic')?.value} mmHg
             </p>
           )}
         </div>
@@ -64,9 +65,9 @@ const BloodPressureChart: React.FC<BloodPressureChartProps> = ({ readings }) => 
           data={chartData}
           margin={{
             top: 5,
-            right: 20, // Adjusted for better label visibility
-            left: 0,  // Adjusted for better label visibility
-            bottom: 50, // Increased for angled X-axis labels
+            right: 20, 
+            left: 0,  
+            bottom: 50, 
           }}
         >
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -75,8 +76,8 @@ const BloodPressureChart: React.FC<BloodPressureChartProps> = ({ readings }) => 
             tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} 
             angle={-45} 
             textAnchor="end" 
-            interval="preserveStartEnd" // Show first and last, and some in between
-            dy={10} // Offset for angled labels
+            interval="preserveStartEnd" 
+            dy={10} 
           />
           <YAxis 
             yAxisId="bp"
@@ -88,20 +89,18 @@ const BloodPressureChart: React.FC<BloodPressureChartProps> = ({ readings }) => 
             yAxisId="pulse"
             orientation="right"
             tick={{ fill: 'hsl(var(--chart-4))', fontSize: 10 }}
-            domain={['auto', 'auto']} // Auto domain for pulse
-            label={{ value: 'bpm', angle: 90, position: 'insideRight', fill: 'hsl(var(--chart-4))', fontSize: 12, dy: 10 }}
+            domain={['auto', 'auto']} 
+            label={{ value: 'lpm', angle: 90, position: 'insideRight', fill: 'hsl(var(--chart-4))', fontSize: 12, dy: 10 }}
           />
           <Tooltip content={<CustomTooltip />} />
           <Legend verticalAlign="top" height={36} iconSize={10} wrapperStyle={{fontSize: '12px'}}/>
           
-          {/* Reference lines for normal BP */}
-          <ReferenceLine yAxisId="bp" y={120} label={{ value: "Sys. Normal Max", position: "insideTopRight", fontSize:9, fill: "hsl(var(--muted-foreground))" }} stroke="hsl(var(--accent))" strokeDasharray="3 3" />
-          <ReferenceLine yAxisId="bp" y={80} label={{ value: "Dia. Normal Max", position: "insideBottomRight", fontSize:9, fill: "hsl(var(--muted-foreground))" }} stroke="hsl(var(--accent))" strokeDasharray="3 3" />
+          <ReferenceLine yAxisId="bp" y={120} label={{ value: "Sist. Normal Máx", position: "insideTopRight", fontSize:9, fill: "hsl(var(--muted-foreground))" }} stroke="hsl(var(--accent))" strokeDasharray="3 3" />
+          <ReferenceLine yAxisId="bp" y={80} label={{ value: "Diast. Normal Máx", position: "insideBottomRight", fontSize:9, fill: "hsl(var(--muted-foreground))" }} stroke="hsl(var(--accent))" strokeDasharray="3 3" />
 
-
-          <Line yAxisId="bp" type="monotone" dataKey="systolic" stroke="hsl(var(--chart-1))" strokeWidth={2} activeDot={{ r: 5 }} name="Systolic" dot={{r:3}} />
-          <Line yAxisId="bp" type="monotone" dataKey="diastolic" stroke="hsl(var(--chart-2))" strokeWidth={2} activeDot={{ r: 5 }} name="Diastolic" dot={{r:3}} />
-          <Line yAxisId="pulse" type="monotone" dataKey="pulse" stroke="hsl(var(--chart-4))" strokeWidth={2} activeDot={{ r: 5 }} name="Pulse" dot={{r:3}} />
+          <Line yAxisId="bp" type="monotone" dataKey="systolic" stroke="hsl(var(--chart-1))" strokeWidth={2} activeDot={{ r: 5 }} name="Sistólica" dot={{r:3}} />
+          <Line yAxisId="bp" type="monotone" dataKey="diastolic" stroke="hsl(var(--chart-2))" strokeWidth={2} activeDot={{ r: 5 }} name="Diastólica" dot={{r:3}} />
+          <Line yAxisId="pulse" type="monotone" dataKey="pulse" stroke="hsl(var(--chart-4))" strokeWidth={2} activeDot={{ r: 5 }} name="Pulso" dot={{r:3}} />
         </LineChart>
       </ResponsiveContainer>
     </div>

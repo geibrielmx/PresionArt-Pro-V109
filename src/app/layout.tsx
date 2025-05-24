@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Blood Pressure Monitor',
-  description: 'Track your blood pressure readings easily.',
+  title: 'Monitor de Presión Arterial',
+  description: 'Realiza un seguimiento de tus lecturas de presión arterial fácilmente.',
 };
 
 export default function RootLayout({
@@ -25,7 +25,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="es">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         {children}
         <Toaster />

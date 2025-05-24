@@ -61,10 +61,10 @@ export default function Home() {
     // To prevent hydration mismatch with localStorage and show a loading state
     return (
       <main className="container mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold mb-8 text-center text-primary">Blood Pressure Monitor</h1>
+        <h1 className="text-3xl font-bold mb-8 text-center text-primary">Monitor de Presión Arterial</h1>
         <div className="flex justify-center items-center h-64">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-          <p className="ml-4 text-muted-foreground">Loading readings...</p>
+          <p className="ml-4 text-muted-foreground">Cargando lecturas...</p>
         </div>
       </main>
     );
@@ -73,8 +73,8 @@ export default function Home() {
   return (
     <main className="container mx-auto px-4 py-8">
       <header className="mb-12 text-center">
-        <h1 className="text-4xl font-bold tracking-tight text-primary">Blood Pressure Log</h1>
-        <p className="text-muted-foreground mt-2">Keep track of your blood pressure and pulse rate.</p>
+        <h1 className="text-4xl font-bold tracking-tight text-primary">Registro de Presión Arterial</h1>
+        <p className="text-muted-foreground mt-2">Lleva un registro de tu presión arterial y pulso.</p>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
@@ -90,7 +90,7 @@ export default function Home() {
       {readings.length > 1 && (
         <Card className="mt-8 shadow-lg">
           <CardHeader>
-            <CardTitle>Blood Pressure Trends</CardTitle>
+            <CardTitle>Tendencias de la Presión Arterial</CardTitle>
           </CardHeader>
           <CardContent className="pt-6">
             <BloodPressureChart readings={readings} />
