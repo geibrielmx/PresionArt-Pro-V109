@@ -34,7 +34,7 @@ export interface AppData {
   appVersion: string;
 }
 
-const APP_VERSION = "1.0.6"; 
+const APP_VERSION = "1.0.7"; 
 const LOCAL_STORAGE_KEY = 'presionArtProData_v1'; 
 
 export default function Home() {
@@ -162,16 +162,27 @@ export default function Home() {
           
           if (parsedData && Array.isArray(parsedData.readings)) {
             setPatientInfo(parsedData.patientInfo || null);
-            // Preserve current order if loaded data doesn't have an inherent order
-            // or if we want to simply append/replace based on IDs
             setReadings(parsedData.readings); 
+            toast({
+              title: 'Datos Cargados',
+              description: 'La información ha sido cargada exitosamente desde el archivo.',
+              variant: 'default',
+            });
           } else {
             console.error("Archivo JSON inválido o formato incorrecto.");
-            alert("Archivo JSON inválido o formato incorrecto.");
+             toast({
+              title: 'Error de Carga',
+              description: 'Archivo JSON inválido o formato incorrecto.',
+              variant: 'destructive',
+            });
           }
         } catch (error) {
           console.error("Error al leer o parsear el archivo:", error);
-          alert("Error al leer o parsear el archivo.");
+          toast({
+            title: 'Error de Carga',
+            description: 'No se pudo leer o parsear el archivo. Asegúrate de que sea un archivo JSON válido de PresionArt Pro.',
+            variant: 'destructive',
+          });
         }
       };
       reader.readAsText(file);
@@ -182,11 +193,10 @@ export default function Home() {
   };
 
   const handleClearAllData = () => {
-    if (confirm("¿Estás seguro de que deseas eliminar toda la información del paciente y todas las lecturas? Esta acción no se puede deshacer.")) {
-        setPatientInfo(null);
-        setReadings([]);
-        localStorage.removeItem(LOCAL_STORAGE_KEY);
-    }
+    // Confirmation is handled within DataManagementControls
+    setPatientInfo(null);
+    setReadings([]);
+    localStorage.removeItem(LOCAL_STORAGE_KEY);
   };
   
   const triggerFileUpload = () => {
@@ -262,6 +272,8 @@ export default function Home() {
             onDownload={handleDownloadData}
             onUpload={triggerFileUpload}
             onClearAll={handleClearAllData}
+            patientInfo={patientInfo}
+            readings={readings}
           />
           <input
             type="file"

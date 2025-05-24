@@ -4,7 +4,7 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { DownloadIcon, UploadIcon, Trash2Icon, DatabaseZapIcon } from 'lucide-react';
+import { DownloadIcon, UploadIcon, Trash2Icon, DatabaseZapIcon, MessageSquareShareIcon, MailIcon } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,15 +17,26 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
+import type { PatientInfo, BloodPressureReading } from '@/app/page';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 
 interface DataManagementControlsProps {
   onDownload: () => void;
-  onUpload: () => void; // This will trigger the file input on the parent
+  onUpload: () => void; 
   onClearAll: () => void;
+  patientInfo: PatientInfo | null;
+  readings: BloodPressureReading[];
 }
 
-const DataManagementControls: React.FC<DataManagementControlsProps> = ({ onDownload, onUpload, onClearAll }) => {
+const DataManagementControls: React.FC<DataManagementControlsProps> = ({ 
+  onDownload, 
+  onUpload, 
+  onClearAll,
+  patientInfo,
+  readings 
+}) => {
   const { toast } = useToast();
 
   const handleClearConfirm = () => {
@@ -36,6 +47,45 @@ const DataManagementControls: React.FC<DataManagementControlsProps> = ({ onDownl
       variant: "default",
     });
   };
+
+  const handleShareWhatsApp = () => {
+    let message = `Hola, quiero compartirte mis datos de PresionArt Pro.\n\n`;
+    if (patientInfo) {
+      message += `Paciente: ${patientInfo.name}\n`;
+    }
+    if (readings.length > 0) {
+      const latestReading = readings[0]; // Assuming readings are sorted with latest first
+      message += `Última lectura (${format(new Date(latestReading.date), 'dd MMM yyyy, HH:mm', { locale: es })}): ${latestReading.systolic}/${latestReading.diastolic} mmHg, Pulso: ${latestReading.pulse} lpm\n`;
+    }
+    message += `\nTe recomiendo usar la función "Descargar Datos" en la app PresionArt Pro para obtener el archivo completo si lo necesitas.`;
+    
+    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+    window.open(whatsappUrl, '_blank');
+  };
+
+  const handleShareEmail = () => {
+    const subject = `Mis datos de PresionArt Pro${patientInfo?.name ? ` - ${patientInfo.name}` : ''}`;
+    let body = `Hola,\n\nQuiero compartirte mis datos de la aplicación PresionArt Pro.\n`;
+    body += `Te sugiero usar la función "Descargar Datos" en la app para obtener el archivo JSON completo, y luego puedes adjuntarlo a un correo o mensaje.\n\nResumen:\n`;
+
+    if (patientInfo) {
+      body += `Paciente: ${patientInfo.name}\n`;
+      if (patientInfo.weight) body += `Peso: ${patientInfo.weight} kg\n`;
+      if (patientInfo.height) body += `Talla: ${patientInfo.height} cm\n`;
+    }
+
+    if (readings.length > 0) {
+      const latestReading = readings[0]; // Assuming readings are sorted with latest first
+      body += `Última lectura (${format(new Date(latestReading.date), 'dd MMM yyyy, HH:mm', { locale: es })}): ${latestReading.systolic}/${latestReading.diastolic} mmHg, Pulso: ${latestReading.pulse} lpm (Mano: ${latestReading.hand})\n`;
+    } else {
+      body += `Aún no hay lecturas registradas.\n`;
+    }
+
+    body += `\nSaludos,\n${patientInfo?.name || 'Usuario de PresionArt Pro'}`;
+
+    const mailtoLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.open(mailtoLink, '_blank');
+  };
   
   return (
     <Card className="shadow-lg mb-8">
@@ -45,23 +95,31 @@ const DataManagementControls: React.FC<DataManagementControlsProps> = ({ onDownl
           Gestión de Datos
         </CardTitle>
         <CardDescription>
-          Administra tus datos guardados. Puedes descargar una copia de seguridad, cargar datos previamente guardados o limpiar todo.
+          Administra, descarga, carga o comparte tus datos. Para compartir el archivo completo, primero descárgalo.
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col sm:flex-row sm:justify-around gap-4">
-        <Button onClick={onDownload} variant="outline" className="w-full sm:w-auto">
+      <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+        <Button onClick={onDownload} variant="outline" className="w-full">
           <DownloadIcon className="mr-2 h-4 w-4" />
-          Descargar Datos
+          Descargar
         </Button>
-        <Button onClick={onUpload} variant="outline" className="w-full sm:w-auto">
+        <Button onClick={onUpload} variant="outline" className="w-full">
           <UploadIcon className="mr-2 h-4 w-4" />
-          Cargar Datos (.json)
+          Cargar (.json)
+        </Button>
+         <Button onClick={handleShareWhatsApp} variant="outline" className="w-full">
+          <MessageSquareShareIcon className="mr-2 h-4 w-4" />
+          WhatsApp
+        </Button>
+        <Button onClick={handleShareEmail} variant="outline" className="w-full">
+          <MailIcon className="mr-2 h-4 w-4" />
+          Email
         </Button>
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="destructive" className="w-full sm:w-auto">
+            <Button variant="destructive" className="w-full">
               <Trash2Icon className="mr-2 h-4 w-4" />
-              Limpiar Todos los Datos
+              Limpiar Todo
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
