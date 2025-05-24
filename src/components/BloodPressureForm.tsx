@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import type { BloodPressureReading } from '@/app/page';
 import { useToast } from '@/hooks/use-toast';
 import { PlusCircleIcon } from 'lucide-react';
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 interface BloodPressureFormProps {
   onAddReading: (reading: Omit<BloodPressureReading, 'id' | 'date'>) => void;
@@ -19,6 +20,7 @@ const BloodPressureForm: React.FC<BloodPressureFormProps> = ({ onAddReading }) =
   const [systolic, setSystolic] = useState<string>('');
   const [diastolic, setDiastolic] = useState<string>('');
   const [pulse, setPulse] = useState<string>('');
+  const [hand, setHand] = useState<'izquierda' | 'derecha' | 'no especificada'>('no especificada');
   const [notes, setNotes] = useState<string>('');
   const { toast } = useToast();
 
@@ -60,12 +62,20 @@ const BloodPressureForm: React.FC<BloodPressureFormProps> = ({ onAddReading }) =
       });
       return;
     }
+    if (hand === 'no especificada') {
+      toast({
+        title: 'Mano no especificada',
+        description: 'Por favor, selecciona la mano utilizada para la medición.',
+        variant: 'destructive',
+      });
+      return;
+    }
 
-
-    onAddReading({ systolic: systolicNum, diastolic: diastolicNum, pulse: pulseNum, notes });
+    onAddReading({ systolic: systolicNum, diastolic: diastolicNum, pulse: pulseNum, hand, notes });
     setSystolic('');
     setDiastolic('');
     setPulse('');
+    setHand('no especificada');
     setNotes('');
     toast({
       title: 'Lectura Guardada',
@@ -124,6 +134,23 @@ const BloodPressureForm: React.FC<BloodPressureFormProps> = ({ onAddReading }) =
               min="30"
               max="250"
             />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Mano Utilizada</Label>
+            <RadioGroup
+              value={hand}
+              onValueChange={(value: 'izquierda' | 'derecha' | 'no especificada') => setHand(value)}
+              className="flex space-x-4 pt-1"
+            >
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="izquierda" id="hand-left" />
+                <Label htmlFor="hand-left">Izquierda</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="derecha" id="hand-right" />
+                <Label htmlFor="hand-right">Derecha</Label>
+              </div>
+            </RadioGroup>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="notes">Notas (Opcional)</Label>

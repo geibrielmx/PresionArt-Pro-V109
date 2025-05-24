@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Monitor de Presión Arterial',
-  description: 'Realiza un seguimiento de tus lecturas de presión arterial fácilmente.',
+  title: 'PresionArt Pro - Monitor de Presión Arterial',
+  description: 'Realiza un seguimiento de tus lecturas de presión arterial, pulso, peso y talla con PresionArt Pro.',
 };
 
 export default function RootLayout({
@@ -33,3 +33,4 @@ export default function RootLayout({
     </html>
   );
 }
+

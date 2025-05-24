@@ -9,7 +9,7 @@ import type { BloodPressureReading } from '@/app/page';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Trash2Icon, ListChecksIcon, AlertTriangleIcon } from 'lucide-react';
+import { Trash2Icon, ListChecksIcon, AlertTriangleIcon, HandIcon } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -42,14 +42,14 @@ const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading }
 
   if (readings.length === 0) {
     return (
-      <Card className="shadow-lg">
+      <Card className="shadow-lg min-h-[400px] flex flex-col">
         <CardHeader>
           <CardTitle className="flex items-center text-xl">
             <ListChecksIcon className="mr-2 h-5 w-5 text-primary" />
             Historial de Lecturas
           </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex-grow flex items-center justify-center">
           <p className="text-muted-foreground text-center py-10">Aún no hay lecturas registradas. Añade tu primera lectura usando el formulario.</p>
         </CardContent>
       </Card>
@@ -68,7 +68,7 @@ const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading }
         </CardTitle>
         {latestReading && (
              <CardDescription>
-                Tu última lectura del {format(new Date(latestReading.date), "dd 'de' MMMM 'de' yyyy 'a las' p", { locale: es })} es <span className={`font-semibold ${latestStatus.colorClass}`}>{latestReading.systolic}/{latestReading.diastolic} mmHg</span> (Pulso: {latestReading.pulse} lpm). Estado: <Badge variant={latestStatus.badgeVariant} className={latestStatus.colorClass}>{latestStatus.text}</Badge>.
+                Tu última lectura del {format(new Date(latestReading.date), "dd 'de' MMMM 'de' yyyy 'a las' p", { locale: es })} es <span className={`font-semibold ${latestStatus.colorClass}`}>{latestReading.systolic}/{latestReading.diastolic} mmHg</span> (Pulso: {latestReading.pulse} lpm, Mano: {latestReading.hand}). Estado: <Badge variant={latestStatus.badgeVariant} className={latestStatus.colorClass}>{latestStatus.text}</Badge>.
                 {(latestStatus.text === 'Hipertensión Etapa 2' || latestStatus.text === 'Crisis Hipertensiva') && (
                     <span className="ml-2 text-destructive flex items-center"><AlertTriangleIcon className="h-4 w-4 mr-1"/> Busca consejo médico si es consistentemente alta.</span>
                 )}
@@ -80,11 +80,12 @@ const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading }
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[120px]">Fecha</TableHead>
-                <TableHead className="w-[100px]">Hora</TableHead>
-                <TableHead className="text-right w-[80px]">Sis.</TableHead>
-                <TableHead className="text-right w-[80px]">Dia.</TableHead>
-                <TableHead className="text-right w-[80px]">Pulso</TableHead>
+                <TableHead className="w-[100px]">Fecha</TableHead>
+                <TableHead className="w-[80px]">Hora</TableHead>
+                <TableHead className="text-right w-[60px]">Sis.</TableHead>
+                <TableHead className="text-right w-[60px]">Dia.</TableHead>
+                <TableHead className="text-right w-[60px]">Pulso</TableHead>
+                <TableHead className="w-[90px]">Mano</TableHead>
                 <TableHead className="w-[150px]">Estado</TableHead>
                 <TableHead>Notas</TableHead>
                 <TableHead className="text-right w-[80px]">Acción</TableHead>
@@ -100,10 +101,11 @@ const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading }
                     <TableCell className={`text-right font-medium ${status.colorClass}`}>{reading.systolic}</TableCell>
                     <TableCell className={`text-right font-medium ${status.colorClass}`}>{reading.diastolic}</TableCell>
                     <TableCell className="text-right">{reading.pulse}</TableCell>
+                    <TableCell className="capitalize text-xs">{reading.hand}</TableCell>
                     <TableCell>
                       <Badge variant={status.badgeVariant} className={`${status.colorClass} border-current`}>{status.text}</Badge>
                     </TableCell>
-                    <TableCell className="max-w-[150px] text-xs truncate hover:whitespace-normal hover:overflow-visible" title={reading.notes}>{reading.notes || '—'}</TableCell>
+                    <TableCell className="max-w-[120px] text-xs truncate hover:whitespace-normal hover:overflow-visible" title={reading.notes}>{reading.notes || '—'}</TableCell>
                     <TableCell className="text-right">
                        <AlertDialog>
                         <AlertDialogTrigger asChild>
@@ -144,3 +146,4 @@ const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading }
 };
 
 export default ReadingsList;
+
