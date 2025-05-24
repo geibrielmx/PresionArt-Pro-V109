@@ -105,7 +105,7 @@ const DataManagementControls: React.FC<DataManagementControlsProps> = ({
         </Button>
         <Button onClick={onUpload} variant="outline" className="w-full">
           <UploadIcon className="mr-2 h-4 w-4" />
-          Cargar Datos (.json)
+          Subir Datos (.json)
         </Button>
          <Button onClick={handleShareWhatsApp} variant="outline" className="w-full">
           <MessageSquareShareIcon className="mr-2 h-4 w-4" />
@@ -144,5 +144,3 @@ const DataManagementControls: React.FC<DataManagementControlsProps> = ({
 
 export default DataManagementControls;
 
-
-    
