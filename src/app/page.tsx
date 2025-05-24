@@ -12,7 +12,7 @@ import { HeartPulseIcon } from 'lucide-react';
 
 export interface BloodPressureReading {
   id: string;
-  date: string;
+  date: string; // ISO string
   systolic: number;
   diastolic: number;
   pulse: number;
@@ -33,7 +33,7 @@ export interface AppData {
   appVersion: string;
 }
 
-const APP_VERSION = "1.0.1"; 
+const APP_VERSION = "1.0.2"; 
 const LOCAL_STORAGE_KEY = 'presionArtProData_v1'; 
 
 export default function Home() {
@@ -48,23 +48,23 @@ export default function Home() {
     if (storedData) {
       try {
         const parsedData: AppData = JSON.parse(storedData);
-        if (parsedData.appVersion) {
+        if (parsedData.appVersion) { // Check for new structure
             setPatientInfo(parsedData.patientInfo);
             setReadings(parsedData.readings.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-        } else {
+        } else { // Attempt to load old structure
             const oldData = parsedData as any;
             setPatientInfo({
                 name: oldData.patientInfo?.name || '',
                 weight: oldData.patientInfo?.weight || '',
                 height: oldData.patientInfo?.height || '',
-                photoDataUri: oldData.patientInfo?.photoDataUri
+                photoDataUri: oldData.patientInfo?.photoDataUri // Attempt to load photo if present
             });
             setReadings((oldData.readings || []).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
             console.warn("Datos cargados desde una versión anterior o sin versión. Se recomienda verificar la información.");
         }
       } catch (error) {
         console.error("Fallo al parsear datos de localStorage", error);
-        localStorage.removeItem(LOCAL_STORAGE_KEY);
+        localStorage.removeItem(LOCAL_STORAGE_KEY); // Clear corrupted data
       }
     }
   }, []);
@@ -80,11 +80,10 @@ export default function Home() {
     setPatientInfo(info);
   };
 
-  const addReading = (reading: Omit<BloodPressureReading, 'id' | 'date'>) => {
+  const addReading = (readingData: Omit<BloodPressureReading, 'id'>) => {
     const newReading: BloodPressureReading = {
-      ...reading,
+      ...readingData, // date is now included from readingData
       id: new Date().toISOString() + Math.random().toString(36).substring(2, 15),
-      date: new Date().toISOString(),
     };
     setReadings((prevReadings) => [newReading, ...prevReadings].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
   };
@@ -115,11 +114,13 @@ export default function Home() {
         try {
           const text = e.target?.result as string;
           const parsedData: AppData = JSON.parse(text);
+          
           if (parsedData && typeof parsedData.appVersion === 'string' && Array.isArray(parsedData.readings)) {
             setPatientInfo(parsedData.patientInfo || null);
             setReadings(parsedData.readings.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
           } else {
-            const oldParsedData = JSON.parse(text) as any;
+            // Attempt to handle older data format or format without appVersion
+            const oldParsedData = JSON.parse(text) as any; 
             if (oldParsedData && Array.isArray(oldParsedData.readings)) {
                  setPatientInfo({
                     name: oldParsedData.patientInfo?.name || '',
@@ -128,23 +129,27 @@ export default function Home() {
                     photoDataUri: oldParsedData.patientInfo?.photoDataUri
                 });
                 setReadings(oldParsedData.readings.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-                console.warn("Datos cargados desde un archivo sin versión. Se recomienda verificar la información.");
+                console.warn("Datos cargados desde un archivo sin versión o con formato antiguo. Se recomienda verificar la información.");
             } else {
                 console.error("Archivo JSON inválido o formato incorrecto.");
+                // Optionally, provide user feedback (e.g., toast notification)
             }
           }
         } catch (error) {
           console.error("Error al leer o parsear el archivo:", error);
+           // Optionally, provide user feedback (e.g., toast notification)
         }
       };
       reader.readAsText(file);
     }
+    // Reset file input to allow uploading the same file again if needed
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
   };
 
   const handleClearAllData = () => {
+    // Optionally, add a confirmation dialog here
     setPatientInfo(null);
     setReadings([]);
     localStorage.removeItem(LOCAL_STORAGE_KEY);
@@ -158,10 +163,9 @@ export default function Home() {
     return (
       <main className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-center mb-12 text-center">
-          {/* Actualización del SVG del logo */}
           <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary mr-3 h-10 w-10 sm:h-12 sm:w-12">
             <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
-            <path d="M 6 12 H 9.43 L 11.14 10 L 12.86 14 L 14.57 12 H 18"></path>
+            <path d="M6 12h2l1.5-2 2 4 1.5-2h2"></path>
           </svg>
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">PresionArt Pro</h1>
@@ -180,10 +184,9 @@ export default function Home() {
     <main className="container mx-auto px-4 py-8">
       <header className="mb-12">
         <div className="flex items-center justify-center text-center">
-            {/* Actualización del SVG del logo */}
             <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary mr-3 h-10 w-10 sm:h-12 sm:w-12">
               <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
-              <path d="M 6 12 H 9.43 L 11.14 10 L 12.86 14 L 14.57 12 H 18"></path>
+              <path d="M6 12h2l1.5-2 2 4 1.5-2h2"></path>
             </svg>
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">PresionArt Pro</h1>
@@ -234,3 +237,5 @@ export default function Home() {
     </main>
   );
 }
+
+    
