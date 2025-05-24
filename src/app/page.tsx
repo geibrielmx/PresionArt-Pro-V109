@@ -33,8 +33,8 @@ export interface AppData {
   appVersion: string;
 }
 
-const APP_VERSION = "1.0.1"; // Incremented version
-const LOCAL_STORAGE_KEY = 'presionArtProData_v1'; // Keeping key same for now, or implement migration
+const APP_VERSION = "1.0.1"; 
+const LOCAL_STORAGE_KEY = 'presionArtProData_v1'; 
 
 export default function Home() {
   const [patientInfo, setPatientInfo] = useState<PatientInfo | null>(null);
@@ -48,21 +48,18 @@ export default function Home() {
     if (storedData) {
       try {
         const parsedData: AppData = JSON.parse(storedData);
-        // Basic check for appVersion existence. For more complex migrations, version check would be more robust.
         if (parsedData.appVersion) {
             setPatientInfo(parsedData.patientInfo);
-            setReadings(parsedData.readings);
+            setReadings(parsedData.readings.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
         } else {
-            // Attempt to load old data structure if appVersion is missing
-            // This is a simplified fallback, a real migration might be needed for complex changes
             const oldData = parsedData as any;
             setPatientInfo({
                 name: oldData.patientInfo?.name || '',
                 weight: oldData.patientInfo?.weight || '',
                 height: oldData.patientInfo?.height || '',
-                photoDataUri: oldData.patientInfo?.photoDataUri // try to load photo if exists
+                photoDataUri: oldData.patientInfo?.photoDataUri
             });
-            setReadings(oldData.readings || []);
+            setReadings((oldData.readings || []).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
             console.warn("Datos cargados desde una versión anterior o sin versión. Se recomienda verificar la información.");
         }
       } catch (error) {
@@ -122,7 +119,6 @@ export default function Home() {
             setPatientInfo(parsedData.patientInfo || null);
             setReadings(parsedData.readings.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
           } else {
-            // Try to parse older data format without appVersion
             const oldParsedData = JSON.parse(text) as any;
             if (oldParsedData && Array.isArray(oldParsedData.readings)) {
                  setPatientInfo({
@@ -162,7 +158,11 @@ export default function Home() {
     return (
       <main className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-center mb-12 text-center">
-          <HeartPulseIcon className="text-primary mr-3 h-10 w-10 sm:h-12 sm:w-12" />
+          {/* Actualización del SVG del logo */}
+          <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary mr-3 h-10 w-10 sm:h-12 sm:w-12">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
+            <path d="M 6 12 H 9.43 L 11.14 10 L 12.86 14 L 14.57 12 H 18"></path>
+          </svg>
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">PresionArt Pro</h1>
             <p className="text-xs sm:text-sm text-muted-foreground">Monitor de Presión Arterial v{APP_VERSION}</p>
@@ -180,7 +180,11 @@ export default function Home() {
     <main className="container mx-auto px-4 py-8">
       <header className="mb-12">
         <div className="flex items-center justify-center text-center">
-            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary mr-3 h-10 w-10 sm:h-12 sm:w-12"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path><path d="M22 8.5H18.5L17.5 4H15L14 8.5H10L9 4H6.5L5.5 8.5H2"></path></svg>
+            {/* Actualización del SVG del logo */}
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary mr-3 h-10 w-10 sm:h-12 sm:w-12">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
+              <path d="M 6 12 H 9.43 L 11.14 10 L 12.86 14 L 14.57 12 H 18"></path>
+            </svg>
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">PresionArt Pro</h1>
             <p className="text-xs sm:text-sm text-muted-foreground">Monitor de Presión Arterial v{APP_VERSION}</p>
