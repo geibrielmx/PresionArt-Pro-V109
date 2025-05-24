@@ -88,11 +88,11 @@ const ReadingsList: React.FC<ReadingsListProps> = ({
   const isIndeterminate = selectedIds.length > 0 && selectedIds.length < readings.length;
 
   const scrollAreaHeightClass = isExpanded 
-    ? "h-[calc(80vh-8rem)]" // Ajusta este valor según sea necesario para la vista expandida
+    ? "h-[calc(80vh-8rem)]" 
     : "h-[calc(theme(spacing.96)_+_theme(spacing.12)_-_1rem)]";
 
 
-  if (readings.length === 0 && !isExpanded) { // No mostrar placeholder si está expandido y vacío, podría ser confuso
+  if (readings.length === 0 && !isExpanded) {
     return (
       <Card className="shadow-lg min-h-[calc(theme(spacing.96)_+_theme(spacing.20))] flex flex-col">
         <CardHeader>
@@ -258,25 +258,23 @@ const ReadingsList: React.FC<ReadingsListProps> = ({
                             <TooltipTrigger asChild>
                               <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-blue-500 h-7 w-7" onClick={() => onEditReading(reading)}>
                                 <EditIcon className="h-3.5 w-3.5" />
+                                <span className="sr-only">Editar</span>
                               </Button>
                             </TooltipTrigger>
                             <TooltipContent><p>Editar</p></TooltipContent>
                           </Tooltip>
                           <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                               <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive h-7 w-7">
-                                <Trash2Icon className="h-3.5 w-3.5" />
-                              </Button>
-                            </AlertDialogTrigger>
-                             <Tooltip>
-                                <TooltipTrigger asChild>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <AlertDialogTrigger asChild>
                                   <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive h-7 w-7">
                                     <Trash2Icon className="h-3.5 w-3.5" />
                                     <span className="sr-only">Eliminar</span>
                                   </Button>
-                                </TooltipTrigger>
-                                <TooltipContent><p>Eliminar</p></TooltipContent>
-                              </Tooltip>
+                                </AlertDialogTrigger>
+                              </TooltipTrigger>
+                              <TooltipContent><p>Eliminar</p></TooltipContent>
+                            </Tooltip>
                             <AlertDialogContent>
                               <AlertDialogHeader>
                                 <AlertDialogTitle>¿Estás completamente seguro?</AlertDialogTitle>
