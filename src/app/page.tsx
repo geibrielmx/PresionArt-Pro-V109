@@ -33,7 +33,7 @@ export interface AppData {
   appVersion: string;
 }
 
-const APP_VERSION = "1.0.3"; 
+const APP_VERSION = "1.0.4"; 
 const LOCAL_STORAGE_KEY = 'presionArtProData_v1'; 
 
 export default function Home() {
@@ -48,12 +48,11 @@ export default function Home() {
     if (storedData) {
       try {
         const parsedData: AppData = JSON.parse(storedData);
-        // For new structure, respect the stored order
         setPatientInfo(parsedData.patientInfo);
-        setReadings(parsedData.readings || []); // Use stored order, or empty array if undefined
+        setReadings(parsedData.readings || []); 
       } catch (error) {
         console.error("Fallo al parsear datos de localStorage", error);
-        localStorage.removeItem(LOCAL_STORAGE_KEY); // Clear corrupted data
+        localStorage.removeItem(LOCAL_STORAGE_KEY); 
       }
     }
   }, []);
@@ -69,12 +68,11 @@ export default function Home() {
     setPatientInfo(info);
   };
 
-  const addReading = (readingData: Omit<BloodPressureReading, 'id'>) => {
+  const addReading = (readingData: Omit<BloodPressureReading, 'id' | 'date'> & { date: string }) => {
     const newReading: BloodPressureReading = {
       ...readingData, 
       id: new Date().toISOString() + Math.random().toString(36).substring(2, 15),
     };
-    // Add new reading to the beginning of the array, maintaining manual sort for existing items
     setReadings((prevReadings) => [newReading, ...prevReadings]);
   };
 
@@ -120,14 +118,16 @@ export default function Home() {
           const text = e.target?.result as string;
           const parsedData: AppData = JSON.parse(text);
           
-          if (parsedData && Array.isArray(parsedData.readings)) { // Simpler check, version check can be added if strictness is needed
+          if (parsedData && Array.isArray(parsedData.readings)) {
             setPatientInfo(parsedData.patientInfo || null);
-            setReadings(parsedData.readings); // Use stored order
+            setReadings(parsedData.readings);
           } else {
             console.error("Archivo JSON inválido o formato incorrecto.");
+            alert("Archivo JSON inválido o formato incorrecto.");
           }
         } catch (error) {
           console.error("Error al leer o parsear el archivo:", error);
+          alert("Error al leer o parsear el archivo.");
         }
       };
       reader.readAsText(file);
@@ -138,9 +138,11 @@ export default function Home() {
   };
 
   const handleClearAllData = () => {
-    setPatientInfo(null);
-    setReadings([]);
-    localStorage.removeItem(LOCAL_STORAGE_KEY);
+    if (confirm("¿Estás seguro de que deseas eliminar toda la información del paciente y todas las lecturas? Esta acción no se puede deshacer.")) {
+        setPatientInfo(null);
+        setReadings([]);
+        localStorage.removeItem(LOCAL_STORAGE_KEY);
+    }
   };
   
   const triggerFileUpload = () => {
@@ -153,7 +155,7 @@ export default function Home() {
         <div className="flex items-center justify-center mb-12 text-center">
           <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary mr-3 h-10 w-10 sm:h-12 sm:w-12">
             <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
-            <path d="M4 12h2l1.5-2 3 4 1.5-2h2"></path> {/* Adjusted path for centered pulse */}
+            <path d="M4 12h2l1.5-2 3 4 1.5-2h2"></path>
           </svg>
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">PresionArt Pro</h1>
@@ -168,13 +170,16 @@ export default function Home() {
     );
   }
 
+  const leftHandReadings = readings.filter(r => r.hand === 'izquierda');
+  const rightHandReadings = readings.filter(r => r.hand === 'derecha');
+
   return (
     <main className="container mx-auto px-4 py-8">
       <header className="mb-12">
         <div className="flex items-center justify-center text-center">
             <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary mr-3 h-10 w-10 sm:h-12 sm:w-12">
               <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
-              <path d="M4 12h2l1.5-2 3 4 1.5-2h2"></path> {/* Adjusted path for centered pulse */}
+              <path d="M4 12h2l1.5-2 3 4 1.5-2h2"></path>
             </svg>
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">PresionArt Pro</h1>
@@ -209,10 +214,32 @@ export default function Home() {
       {readings.length > 1 && (
         <Card className="mt-8 shadow-lg">
           <CardHeader>
-            <CardTitle>Tendencias de la Presión Arterial</CardTitle>
+            <CardTitle>Tendencias Generales de la Presión Arterial</CardTitle>
           </CardHeader>
           <CardContent className="pt-6">
             <BloodPressureChart readings={readings} />
+          </CardContent>
+        </Card>
+      )}
+
+      {leftHandReadings.length > 1 && (
+        <Card className="mt-8 shadow-lg">
+          <CardHeader>
+            <CardTitle>Tendencias Mano Izquierda</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <BloodPressureChart readings={leftHandReadings} />
+          </CardContent>
+        </Card>
+      )}
+
+      {rightHandReadings.length > 1 && (
+        <Card className="mt-8 shadow-lg">
+          <CardHeader>
+            <CardTitle>Tendencias Mano Derecha</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <BloodPressureChart readings={rightHandReadings} />
           </CardContent>
         </Card>
       )}
@@ -225,4 +252,6 @@ export default function Home() {
     </main>
   );
 }
+    
+
     
