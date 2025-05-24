@@ -1,15 +1,16 @@
 
 'use client';
 
-import React from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import type { BloodPressureReading } from '@/app/page';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Trash2Icon, ListChecksIcon, AlertTriangleIcon, ChevronUpIcon, ChevronDownIcon } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Trash2Icon, ListChecksIcon, AlertTriangleIcon, ChevronUpIcon, ChevronDownIcon, EditIcon, FileWarningIcon } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,9 +28,31 @@ interface ReadingsListProps {
   readings: BloodPressureReading[];
   onDeleteReading: (id: string) => void;
   onMoveReading: (id: string, direction: 'up' | 'down') => void;
+  onEditReading: (reading: BloodPressureReading) => void;
+  onDeleteSelectedReadings: (ids: string[]) => void;
 }
 
-const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading, onMoveReading }) => {
+const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading, onMoveReading, onEditReading, onDeleteSelectedReadings }) => {
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    // Deseleccionar IDs que ya no existen en la lista de lecturas (por ejemplo, después de una eliminación)
+    setSelectedIds(prevSelectedIds => prevSelectedIds.filter(id => readings.some(r => r.id === id)));
+  }, [readings]);
+
+  const handleSelectAll = (checked: boolean | 'indeterminate') => {
+    if (checked === true) {
+      setSelectedIds(readings.map(r => r.id));
+    } else {
+      setSelectedIds([]);
+    }
+  };
+
+  const handleSelectOne = (id: string, checked: boolean) => {
+    setSelectedIds(prev => 
+      checked ? [...prev, id] : prev.filter(selectedId => selectedId !== id)
+    );
+  };
 
   const getStatusInfo = (systolic: number, diastolic: number): { text: string; colorClass: string; badgeVariant: "default" | "secondary" | "destructive" | "outline" } => {
     if (systolic < 90 || diastolic < 60) return { text: 'Baja', colorClass: 'text-blue-600 dark:text-blue-400', badgeVariant: 'outline' };
@@ -42,7 +65,6 @@ const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading, 
     return { text: 'N/D', colorClass: 'text-muted-foreground', badgeVariant: 'outline' };
   };
 
-  // For the summary, always find the chronologically latest reading
   const chronologicallyLatestReading = readings.length > 0
     ? [...readings].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]
     : null;
@@ -50,6 +72,10 @@ const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading, 
   const latestStatusInfo = chronologicallyLatestReading 
     ? getStatusInfo(chronologicallyLatestReading.systolic, chronologicallyLatestReading.diastolic)
     : null;
+
+  const isAllSelected = readings.length > 0 && selectedIds.length === readings.length;
+  const isIndeterminate = selectedIds.length > 0 && selectedIds.length < readings.length;
+
 
   if (readings.length === 0) {
     return (
@@ -61,7 +87,11 @@ const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading, 
           </CardTitle>
         </CardHeader>
         <CardContent className="flex-grow flex items-center justify-center">
-          <p className="text-muted-foreground text-center py-10">Aún no hay lecturas registradas. Añade tu primera lectura usando el formulario.</p>
+          <div className="text-center text-muted-foreground py-10">
+            <FileWarningIcon className="mx-auto h-12 w-12 mb-4 text-gray-400" />
+            <p className="font-semibold">Aún no hay lecturas registradas.</p>
+            <p className="text-sm">Añade tu primera lectura usando el formulario.</p>
+          </div>
         </CardContent>
       </Card>
     );
@@ -84,29 +114,76 @@ const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading, 
         )}
       </CardHeader>
       <CardContent>
-        <ScrollArea className="h-[calc(theme(spacing.96)_+_theme(spacing.20))] w-full pr-1"> 
+        {selectedIds.length > 0 && (
+          <div className="mb-4 p-3 bg-muted rounded-md flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">{selectedIds.length} registro(s) seleccionado(s)</span>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" size="sm">
+                  <Trash2Icon className="mr-2 h-4 w-4" />
+                  Eliminar Seleccionados
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>¿Confirmar eliminación?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esta acción no se puede deshacer. Se eliminarán permanentemente {selectedIds.length} registro(s) seleccionados.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => {
+                      onDeleteSelectedReadings(selectedIds);
+                      setSelectedIds([]); // Limpiar selección después de borrar
+                    }}
+                    className="bg-destructive hover:bg-destructive/90"
+                  >
+                    Sí, eliminar
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        )}
+        <ScrollArea className="h-[calc(theme(spacing.96)_+_theme(spacing.12)_-_1rem)] w-full pr-1"> 
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[50px]">Mover</TableHead>
-                <TableHead className="w-[90px]">Fecha</TableHead>
-                <TableHead className="w-[70px]">Hora</TableHead>
-                <TableHead className="text-right w-[50px]">Sis.</TableHead>
-                <TableHead className="text-right w-[50px]">Dia.</TableHead>
-                <TableHead className="text-right w-[50px]">Pulso</TableHead>
-                <TableHead className="w-[80px]">Mano</TableHead>
-                <TableHead className="w-[150px]">Estado</TableHead>
-                <TableHead className="min-w-[100px]">Notas</TableHead>
-                <TableHead className="text-right w-[70px]">Eliminar</TableHead>
+                <TableHead className="w-[40px] px-2">
+                  <Checkbox
+                    checked={isAllSelected || (isIndeterminate ? 'indeterminate' : false)}
+                    onCheckedChange={(checked) => handleSelectAll(checked)}
+                    aria-label="Seleccionar todo"
+                  />
+                </TableHead>
+                <TableHead className="w-[50px] px-1">Mover</TableHead>
+                <TableHead className="w-[100px] px-2">Fecha</TableHead>
+                <TableHead className="w-[70px] px-2">Hora</TableHead>
+                <TableHead className="text-right w-[50px] px-2">Sis.</TableHead>
+                <TableHead className="text-right w-[50px] px-2">Dia.</TableHead>
+                <TableHead className="text-right w-[50px] px-2">Pulso</TableHead>
+                <TableHead className="w-[80px] px-2">Mano</TableHead>
+                <TableHead className="w-[150px] px-2">Estado</TableHead>
+                <TableHead className="min-w-[100px] px-2">Notas</TableHead>
+                <TableHead className="text-center w-[100px] px-1">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {readings.map((reading, index) => {
                 const status = getStatusInfo(reading.systolic, reading.diastolic);
                 return (
-                  <TableRow key={reading.id}>
+                  <TableRow key={reading.id} data-state={selectedIds.includes(reading.id) ? "selected" : ""}>
+                    <TableCell className="py-1 px-2">
+                      <Checkbox
+                        checked={selectedIds.includes(reading.id)}
+                        onCheckedChange={(checked) => handleSelectOne(reading.id, !!checked)}
+                        aria-label={`Seleccionar lectura ${reading.id}`}
+                      />
+                    </TableCell>
                     <TableCell className="py-1 px-1 text-xs">
-                      <div className="flex flex-col">
+                      <div className="flex flex-col items-center">
                         <Button
                           variant="ghost"
                           size="icon"
@@ -130,7 +207,7 @@ const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading, 
                       </div>
                     </TableCell>
                     <TableCell className="py-2 px-2 text-xs">{format(new Date(reading.date), 'dd MMM yy', { locale: es })}</TableCell>
-                    <TableCell className="py-2 px-2 text-xs">{format(new Date(reading.date), 'p', { locale: es })}</TableCell>
+                    <TableCell className="py-2 px-2 text-xs">{format(new Date(reading.date), 'HH:mm', { locale: es })}</TableCell>
                     <TableCell className={`text-right font-medium ${status.colorClass} py-2 px-2 text-xs`}>{reading.systolic}</TableCell>
                     <TableCell className={`text-right font-medium ${status.colorClass} py-2 px-2 text-xs`}>{reading.diastolic}</TableCell>
                     <TableCell className="text-right py-2 px-2 text-xs">{reading.pulse}</TableCell>
@@ -139,33 +216,39 @@ const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading, 
                       <Badge variant={status.badgeVariant} className={`${status.colorClass} border-current text-[10px] px-1.5 py-0.5`}>{status.text}</Badge>
                     </TableCell>
                     <TableCell className="max-w-[100px] text-xs truncate hover:whitespace-normal hover:overflow-visible py-2 px-2" title={reading.notes}>{reading.notes || '—'}</TableCell>
-                    <TableCell className="text-right py-1 px-2">
-                       <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive h-7 w-7">
-                            <Trash2Icon className="h-3.5 w-3.5" />
-                            <span className="sr-only">Eliminar</span>
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>¿Estás completamente seguro?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Esta acción no se puede deshacer. Esto eliminará permanentemente esta lectura de presión arterial:
-                              <br /><strong>{format(new Date(reading.date), "dd MMM yyyy 'a las' p", { locale: es })} - {reading.systolic}/{reading.diastolic} mmHg</strong>.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                            <AlertDialogAction
-                              onClick={() => onDeleteReading(reading.id)}
-                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                            >
-                              Sí, eliminarla
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+                    <TableCell className="text-center py-1 px-1">
+                      <div className="flex justify-center space-x-1">
+                        <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-blue-500 h-7 w-7" onClick={() => onEditReading(reading)}>
+                          <EditIcon className="h-3.5 w-3.5" />
+                          <span className="sr-only">Editar</span>
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive h-7 w-7">
+                              <Trash2Icon className="h-3.5 w-3.5" />
+                              <span className="sr-only">Eliminar</span>
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>¿Estás completamente seguro?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Esta acción no se puede deshacer. Esto eliminará permanentemente esta lectura de presión arterial:
+                                <br /><strong>{format(new Date(reading.date), "dd MMM yyyy 'a las' p", { locale: es })} - {reading.systolic}/{reading.diastolic} mmHg</strong>.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => onDeleteReading(reading.id)}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                                Sí, eliminarla
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
                     </TableCell>
                   </TableRow>
                 );
@@ -174,6 +257,11 @@ const ReadingsList: React.FC<ReadingsListProps> = ({ readings, onDeleteReading, 
           </Table>
         </ScrollArea>
       </CardContent>
+      {readings.length > 0 && (
+         <CardFooter className="text-xs text-muted-foreground pt-4 border-t">
+           <p>Total de registros: {readings.length}. Mostrando en el orden guardado.</p>
+         </CardFooter>
+      )}
     </Card>
   );
 };

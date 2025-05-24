@@ -7,8 +7,9 @@ import ReadingsList from '@/components/ReadingsList';
 import BloodPressureChart from '@/components/BloodPressureChart';
 import PatientInfoForm from '@/components/PatientInfoForm';
 import DataManagementControls from '@/components/DataManagementControls';
+import EditReadingModal from '@/components/EditReadingModal'; // Nuevo componente
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { HeartPulseIcon } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 export interface BloodPressureReading {
   id: string;
@@ -33,7 +34,7 @@ export interface AppData {
   appVersion: string;
 }
 
-const APP_VERSION = "1.0.4"; 
+const APP_VERSION = "1.0.5"; 
 const LOCAL_STORAGE_KEY = 'presionArtProData_v1'; 
 
 export default function Home() {
@@ -41,6 +42,10 @@ export default function Home() {
   const [readings, setReadings] = useState<BloodPressureReading[]>([]);
   const [mounted, setMounted] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+
+  const [editingReading, setEditingReading] = useState<BloodPressureReading | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -68,7 +73,7 @@ export default function Home() {
     setPatientInfo(info);
   };
 
-  const addReading = (readingData: Omit<BloodPressureReading, 'id' | 'date'> & { date: string }) => {
+  const addReading = (readingData: Omit<BloodPressureReading, 'id'> & { date: string }) => {
     const newReading: BloodPressureReading = {
       ...readingData, 
       id: new Date().toISOString() + Math.random().toString(36).substring(2, 15),
@@ -78,6 +83,42 @@ export default function Home() {
 
   const deleteReading = (id: string) => {
     setReadings((prevReadings) => prevReadings.filter(reading => reading.id !== id));
+  };
+
+  const deleteMultipleReadings = (ids: string[]) => {
+    setReadings((prevReadings) => prevReadings.filter(reading => !ids.includes(reading.id)));
+    toast({
+      title: `${ids.length} lectura(s) eliminada(s)`,
+      description: 'Los registros seleccionados han sido eliminados.',
+      variant: 'default',
+    });
+  };
+  
+  const updateReading = (updatedReading: BloodPressureReading) => {
+    setReadings((prevReadings) => 
+      prevReadings.map(r => r.id === updatedReading.id ? updatedReading : r)
+    );
+    toast({
+      title: 'Lectura Actualizada',
+      description: 'El registro ha sido actualizado exitosamente.',
+      variant: 'default',
+      className: 'bg-green-500 text-white',
+    });
+  };
+
+  const handleOpenEditModal = (reading: BloodPressureReading) => {
+    setEditingReading(reading);
+    setIsEditModalOpen(true);
+  };
+
+  const handleCloseEditModal = () => {
+    setIsEditModalOpen(false);
+    setEditingReading(null);
+  };
+
+  const handleSaveChangesFromModal = (updatedReading: BloodPressureReading) => {
+    updateReading(updatedReading);
+    handleCloseEditModal();
   };
 
   const moveReading = (id: string, direction: 'up' | 'down') => {
@@ -154,8 +195,8 @@ export default function Home() {
       <main className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-center mb-12 text-center">
           <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary mr-3 h-10 w-10 sm:h-12 sm:w-12">
-            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
-            <path d="M4 12h2l1.5-2 3 4 1.5-2h2"></path>
+             <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
+             <path d="M4 12h2l2-3 3 5 2-3 2 3h2"></path>
           </svg>
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">PresionArt Pro</h1>
@@ -177,10 +218,10 @@ export default function Home() {
     <main className="container mx-auto px-4 py-8">
       <header className="mb-12">
         <div className="flex items-center justify-center text-center">
-            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary mr-3 h-10 w-10 sm:h-12 sm:w-12">
-              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
-              <path d="M4 12h2l1.5-2 3 4 1.5-2h2"></path>
-            </svg>
+           <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary mr-3 h-10 w-10 sm:h-12 sm:w-12">
+             <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
+             <path d="M4 12h2l2-3 3 5 2-3 2 3h2"></path>
+           </svg>
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">PresionArt Pro</h1>
             <p className="text-xs sm:text-sm text-muted-foreground">Monitor de Presión Arterial v{APP_VERSION}</p>
@@ -194,7 +235,13 @@ export default function Home() {
           <BloodPressureForm onAddReading={addReading} />
         </div>
         <div className="lg:col-span-2">
-           <ReadingsList readings={readings} onDeleteReading={deleteReading} onMoveReading={moveReading} />
+           <ReadingsList 
+             readings={readings} 
+             onDeleteReading={deleteReading} 
+             onMoveReading={moveReading}
+             onEditReading={handleOpenEditModal}
+             onDeleteSelectedReadings={deleteMultipleReadings}
+           />
         </div>
       </div>
 
@@ -210,6 +257,15 @@ export default function Home() {
         accept=".json"
         className="hidden"
       />
+
+      {editingReading && (
+        <EditReadingModal
+          reading={editingReading}
+          isOpen={isEditModalOpen}
+          onClose={handleCloseEditModal}
+          onSave={handleSaveChangesFromModal}
+        />
+      )}
 
       {readings.length > 1 && (
         <Card className="mt-8 shadow-lg">
@@ -252,6 +308,4 @@ export default function Home() {
     </main>
   );
 }
-    
-
     
