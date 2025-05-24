@@ -7,7 +7,7 @@ import ReadingsList from '@/components/ReadingsList';
 import BloodPressureChart from '@/components/BloodPressureChart';
 import PatientInfoForm from '@/components/PatientInfoForm';
 import DataManagementControls from '@/components/DataManagementControls';
-import EditReadingModal from '@/components/EditReadingModal'; // Nuevo componente
+import EditReadingModal from '@/components/EditReadingModal';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 
@@ -34,7 +34,7 @@ export interface AppData {
   appVersion: string;
 }
 
-const APP_VERSION = "1.0.5"; 
+const APP_VERSION = "1.0.6"; 
 const LOCAL_STORAGE_KEY = 'presionArtProData_v1'; 
 
 export default function Home() {
@@ -46,6 +46,7 @@ export default function Home() {
 
   const [editingReading, setEditingReading] = useState<BloodPressureReading | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isReadingsListExpanded, setIsReadingsListExpanded] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -161,7 +162,9 @@ export default function Home() {
           
           if (parsedData && Array.isArray(parsedData.readings)) {
             setPatientInfo(parsedData.patientInfo || null);
-            setReadings(parsedData.readings);
+            // Preserve current order if loaded data doesn't have an inherent order
+            // or if we want to simply append/replace based on IDs
+            setReadings(parsedData.readings); 
           } else {
             console.error("Archivo JSON inválido o formato incorrecto.");
             alert("Archivo JSON inválido o formato incorrecto.");
@@ -188,6 +191,10 @@ export default function Home() {
   
   const triggerFileUpload = () => {
     fileInputRef.current?.click();
+  };
+
+  const toggleReadingsListExpansion = () => {
+    setIsReadingsListExpanded(prev => !prev);
   };
 
   if (!mounted) {
@@ -230,33 +237,41 @@ export default function Home() {
       </header>
       
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start mb-8">
-        <div className="lg:col-span-1 space-y-8">
-          <PatientInfoForm currentData={patientInfo} onSave={handleSavePatientInfo} />
-          <BloodPressureForm onAddReading={addReading} />
-        </div>
-        <div className="lg:col-span-2">
+        {!isReadingsListExpanded && (
+          <div className="lg:col-span-1 space-y-8">
+            <PatientInfoForm currentData={patientInfo} onSave={handleSavePatientInfo} />
+            <BloodPressureForm onAddReading={addReading} />
+          </div>
+        )}
+        <div className={isReadingsListExpanded ? "lg:col-span-3" : "lg:col-span-2"}>
            <ReadingsList 
              readings={readings} 
              onDeleteReading={deleteReading} 
              onMoveReading={moveReading}
              onEditReading={handleOpenEditModal}
              onDeleteSelectedReadings={deleteMultipleReadings}
+             isExpanded={isReadingsListExpanded}
+             onToggleExpand={toggleReadingsListExpansion}
            />
         </div>
       </div>
 
-      <DataManagementControls
-        onDownload={handleDownloadData}
-        onUpload={triggerFileUpload}
-        onClearAll={handleClearAllData}
-      />
-      <input
-        type="file"
-        ref={fileInputRef}
-        onChange={handleUploadData}
-        accept=".json"
-        className="hidden"
-      />
+      {!isReadingsListExpanded && (
+        <>
+          <DataManagementControls
+            onDownload={handleDownloadData}
+            onUpload={triggerFileUpload}
+            onClearAll={handleClearAllData}
+          />
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleUploadData}
+            accept=".json"
+            className="hidden"
+          />
+        </>
+      )}
 
       {editingReading && (
         <EditReadingModal
@@ -267,7 +282,7 @@ export default function Home() {
         />
       )}
 
-      {readings.length > 1 && (
+      {!isReadingsListExpanded && readings.length > 1 && (
         <Card className="mt-8 shadow-lg">
           <CardHeader>
             <CardTitle>Tendencias Generales de la Presión Arterial</CardTitle>
@@ -278,7 +293,7 @@ export default function Home() {
         </Card>
       )}
 
-      {leftHandReadings.length > 1 && (
+      {!isReadingsListExpanded && leftHandReadings.length > 1 && (
         <Card className="mt-8 shadow-lg">
           <CardHeader>
             <CardTitle>Tendencias Mano Izquierda</CardTitle>
@@ -289,7 +304,7 @@ export default function Home() {
         </Card>
       )}
 
-      {rightHandReadings.length > 1 && (
+      {!isReadingsListExpanded && rightHandReadings.length > 1 && (
         <Card className="mt-8 shadow-lg">
           <CardHeader>
             <CardTitle>Tendencias Mano Derecha</CardTitle>
