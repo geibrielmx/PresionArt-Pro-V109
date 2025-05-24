@@ -141,7 +141,7 @@ const ReadingsList: React.FC<ReadingsListProps> = ({
             </TooltipContent>
           </Tooltip>
         </CardHeader>
-        <CardContent className={`flex-grow overflow-hidden ${isExpanded ? 'p-0 sm:p-2 md:p-4' : ''}`}>
+        <CardContent className={`flex-grow ${isExpanded ? 'p-0 sm:p-2 md:p-4' : ''}`}> {/* Quitamos overflow-hidden */}
           {selectedIds.length > 0 && (
             <div className="mb-4 p-3 bg-muted rounded-md flex items-center justify-between">
               <span className="text-sm text-muted-foreground">{selectedIds.length} registro(s) seleccionado(s)</span>
@@ -257,7 +257,7 @@ const ReadingsList: React.FC<ReadingsListProps> = ({
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-blue-500 h-7 w-7" onClick={() => onEditReading(reading)}>
-                                <EditIcon className="h-3.5 w-3.5" />
+                                <EditIcon className="h-4 w-4" /> {/* Aumentado a h-4 w-4 */}
                                 <span className="sr-only">Editar</span>
                               </Button>
                             </TooltipTrigger>
@@ -268,7 +268,7 @@ const ReadingsList: React.FC<ReadingsListProps> = ({
                               <TooltipTrigger asChild>
                                 <AlertDialogTrigger asChild>
                                   <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive h-7 w-7">
-                                    <Trash2Icon className="h-3.5 w-3.5" />
+                                    <Trash2Icon className="h-4 w-4" /> {/* Aumentado a h-4 w-4 */}
                                     <span className="sr-only">Eliminar</span>
                                   </Button>
                                 </AlertDialogTrigger>

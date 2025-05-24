@@ -34,7 +34,7 @@ export interface AppData {
   appVersion: string;
 }
 
-const APP_VERSION = "1.0.8"; 
+const APP_VERSION = "1.0.9"; 
 const LOCAL_STORAGE_KEY = 'presionArtProData_v1'; 
 
 export default function Home() {
@@ -238,7 +238,7 @@ export default function Home() {
         <div className="flex items-center justify-center text-center">
            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary mr-3 h-10 w-10 sm:h-12 sm:w-12">
             <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
-            <path d="M4 12h2l2-3 3 5 2-3 2 3h2"></path>
+            <path d="M4.5 12.5h2l1.75-2.5 3.5 5 1.75-2.5 1.5 2.5h2"></path>
            </svg>
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">PresionArt Pro</h1>
