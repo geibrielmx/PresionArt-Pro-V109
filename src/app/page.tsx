@@ -235,7 +235,7 @@ export default function Home() {
     if (patientInfo) {
       patientInfoHtml = `
         <h3>Información del Paciente</h3>
-        ${patientInfo.photoDataUri ? `<img src="${patientInfo.photoDataUri}" alt="Foto del paciente" style="max-width: 150px; max-height: 150px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #ddd;"/>` : ''}
+        ${patientInfo.photoDataUri ? `<img src="${patientInfo.photoDataUri}" alt="Foto del paciente" style="max-width: 150px; max-height: 150px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #ddd; object-fit: cover;"/>` : ''}
         <p><strong>Nombre:</strong> ${patientInfo.name || 'N/A'}</p>
         <p><strong>Peso:</strong> ${patientInfo.weight ? patientInfo.weight + ' kg' : 'N/A'}</p>
         <p><strong>Talla:</strong> ${patientInfo.height ? patientInfo.height + ' cm' : 'N/A'}</p>
@@ -288,20 +288,19 @@ export default function Home() {
         <style>
           body { font-family: Arial, sans-serif; margin: 20px; line-height: 1.6; color: #333; }
           .container { max-width: 800px; margin: auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-          h1, h2, h3 { color: hsl(var(--primary)); } /* Primary color from theme */
+          h1, h2, h3 { color: hsl(221, 83%, 53%); } /* Primary color from theme */
           h1 { text-align: center; margin-bottom: 30px; }
-          h2 { border-bottom: 2px solid hsl(var(--primary)); padding-bottom: 5px; margin-top: 30px; }
-          h3 { margin-top: 20px; margin-bottom: 10px; color: hsl(var(--secondary-foreground));}
+          h2 { border-bottom: 2px solid hsl(221, 83%, 53%); padding-bottom: 5px; margin-top: 30px; }
+          h3 { margin-top: 20px; margin-bottom: 10px; color: hsl(240, 10%, 3.9%);}
           table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.9em; }
           th, td { border: 1px solid #ddd; padding: 8px 10px; text-align: left; }
           th { background-color: #f2f2f2; font-weight: bold; }
           tr:nth-child(even) { background-color: #f9f9f9; }
           .footer { text-align: center; margin-top: 30px; font-size: 0.8em; color: #777; }
-          .no-print { display: none; } 
-          img { object-fit: cover; }
+          .important-note { background-color: #fff3cd; border-left: 5px solid #ffeeba; padding: 10px; margin-top: 20px; font-size: 0.9em; }
           @media print {
-            .no-print { display: block; }
             button { display: none; }
+            .important-note { border: 1px solid #ddd; background-color: #f9f9f9;}
             body { margin: 0; box-shadow: none; border: none; }
             .container { border: none; box-shadow: none; max-width: 100%; }
           }
@@ -319,17 +318,18 @@ export default function Home() {
 
           <h2>Lecturas Registradas</h2>
           ${readingsTableHtml}
+
+          <div class="important-note">
+            <p><strong>Nota Importante sobre Gráficas:</strong></p>
+            <p>Este reporte HTML contiene los datos tabulares de sus lecturas. Las gráficas de tendencias visuales no se incluyen directamente en este archivo.</p>
+            <p>Para obtener un reporte en PDF que incluya las gráficas tal como se ven en la aplicación, por favor utilice la función "Imprimir" de su navegador directamente desde la página principal de PresionArt Pro (asegúrese de que las gráficas estén visibles en pantalla) y seleccione "Guardar como PDF" como destino.</p>
+          </div>
           
           <div class="footer">
             <p>&copy; ${new Date().getFullYear()} gabogmx. Todos los derechos reservados. PresionArt Pro.</p>
             <p>Este reporte es generado por PresionArt Pro. Consulte a su médico para una interpretación profesional de estos datos.</p>
-            <p class="no-print">Para guardar como PDF, use la opción "Imprimir" de su navegador y seleccione "Guardar como PDF". Las gráficas dinámicas de la aplicación no se incluyen en este reporte HTML.</p>
           </div>
         </div>
-        <script>
-          // Optional: add a print button or auto-print functionality if desired
-          // function printReport() { window.print(); }
-        </script>
       </body>
       </html>
     `;
@@ -503,6 +503,8 @@ export default function Home() {
     </main>
   );
 }
+    
+
     
 
     
