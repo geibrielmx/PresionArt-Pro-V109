@@ -10,6 +10,8 @@ import DataManagementControls from '@/components/DataManagementControls';
 import EditReadingModal from '@/components/EditReadingModal';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
+import { format, subDays, subMonths } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 export interface BloodPressureReading {
   id: string;
@@ -34,8 +36,17 @@ export interface AppData {
   appVersion: string;
 }
 
-const APP_VERSION = "1.0.9"; 
+const APP_VERSION = "1.0.10"; 
 const LOCAL_STORAGE_KEY = 'presionArtProData_v1'; 
+
+export type ReportPeriod = 
+  | 'all' 
+  | 'last_week' 
+  | 'last_2_weeks' 
+  | 'last_month' 
+  | 'last_2_months' 
+  | 'last_3_months' 
+  | 'last_6_months';
 
 export default function Home() {
   const [patientInfo, setPatientInfo] = useState<PatientInfo | null>(null);
@@ -162,7 +173,6 @@ export default function Home() {
           
           if (parsedData && Array.isArray(parsedData.readings)) {
             setPatientInfo(parsedData.patientInfo || null);
-            // Conservar el orden de las lecturas del archivo
             setReadings(parsedData.readings); 
             toast({
               title: 'Datos Cargados',
@@ -194,7 +204,6 @@ export default function Home() {
   };
 
   const handleClearAllData = () => {
-    // Confirmation is handled within DataManagementControls
     setPatientInfo(null);
     setReadings([]);
     localStorage.removeItem(LOCAL_STORAGE_KEY);
@@ -208,13 +217,162 @@ export default function Home() {
     setIsReadingsListExpanded(prev => !prev);
   };
 
+  const getStatusInfoForReport = (systolic: number, diastolic: number): string => {
+    if (systolic < 90 || diastolic < 60) return 'Baja';
+    if (systolic < 120 && diastolic < 80) return 'Óptima';
+    if (systolic >= 120 && systolic <= 129 && diastolic < 80) return 'Normal';
+    if ((systolic >= 130 && systolic <= 139) || (diastolic >= 80 && diastolic <= 89)) return 'Normal-Alta';
+    if ((systolic >= 140 && systolic <= 159) || (diastolic >= 90 && diastolic <= 99)) return 'Hipertensión Grado 1';
+    if ((systolic >= 160 && systolic < 180) || (diastolic >= 100 && diastolic < 110)) return 'Hipertensión Grado 2';
+    if (systolic >= 180 || diastolic >= 110) return 'Hipertensión Grado 3 / Crisis';
+    return 'N/D';
+  };
+
+  const generateReportHTML = (filteredReadings: BloodPressureReading[], periodLabel: string): string => {
+    let patientInfoHtml = '<p>No hay información del paciente registrada.</p>';
+    if (patientInfo) {
+      patientInfoHtml = `
+        <h3>Información del Paciente</h3>
+        <p><strong>Nombre:</strong> ${patientInfo.name || 'N/A'}</p>
+        <p><strong>Peso:</strong> ${patientInfo.weight ? patientInfo.weight + ' kg' : 'N/A'}</p>
+        <p><strong>Talla:</strong> ${patientInfo.height ? patientInfo.height + ' cm' : 'N/A'}</p>
+      `;
+    }
+
+    let readingsTableHtml = '<p>No hay lecturas para el periodo seleccionado.</p>';
+    if (filteredReadings.length > 0) {
+      readingsTableHtml = `
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Hora</th>
+              <th>Sistólica (mmHg)</th>
+              <th>Diastólica (mmHg)</th>
+              <th>Pulso (lpm)</th>
+              <th>Mano</th>
+              <th>Estado</th>
+              <th>Notas</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filteredReadings.map(r => `
+              <tr>
+                <td>${format(new Date(r.date), 'dd/MM/yyyy', { locale: es })}</td>
+                <td>${format(new Date(r.date), 'HH:mm', { locale: es })}</td>
+                <td>${r.systolic}</td>
+                <td>${r.diastolic}</td>
+                <td>${r.pulse}</td>
+                <td style="text-transform: capitalize;">${r.hand}</td>
+                <td>${getStatusInfoForReport(r.systolic, r.diastolic)}</td>
+                <td>${r.notes || '—'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    const reportDate = format(new Date(), "dd 'de' MMMM 'de' yyyy, HH:mm", { locale: es });
+
+    return `
+      <!DOCTYPE html>
+      <html lang="es">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Reporte de Presión Arterial - PresionArt Pro</title>
+        <style>
+          body { font-family: Arial, sans-serif; margin: 20px; line-height: 1.6; color: #333; }
+          .container { max-width: 800px; margin: auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
+          h1, h2, h3 { color: #0056b3; } /* Primary color from theme */
+          h1 { text-align: center; margin-bottom: 30px; }
+          h2 { border-bottom: 2px solid #0056b3; padding-bottom: 5px; margin-top: 30px; }
+          table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.9em; }
+          th, td { border: 1px solid #ddd; padding: 8px 10px; text-align: left; }
+          th { background-color: #f2f2f2; font-weight: bold; }
+          tr:nth-child(even) { background-color: #f9f9f9; }
+          .footer { text-align: center; margin-top: 30px; font-size: 0.8em; color: #777; }
+          .no-print { display: none; } /* For future use if we add print-specific styles */
+          @media print {
+            .no-print { display: block; }
+            button { display: none; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <h1>Reporte de Presión Arterial</h1>
+          <h2>PresionArt Pro (v${APP_VERSION})</h2>
+          
+          <p><strong>Periodo del Reporte:</strong> ${periodLabel}</p>
+          <p><strong>Fecha de Generación:</strong> ${reportDate}</p>
+
+          ${patientInfoHtml}
+
+          <h2>Lecturas Registradas</h2>
+          ${readingsTableHtml}
+          
+          <div class="footer">
+            <p>&copy; ${new Date().getFullYear()} gabogmx. Todos los derechos reservados. PresionArt Pro.</p>
+            <p>Este reporte es generado por PresionArt Pro. Consulte a su médico para una interpretación profesional de estos datos.</p>
+          </div>
+        </div>
+        <script>
+          // Optional: add a print button or auto-print functionality if desired
+          // function printReport() { window.print(); }
+        </script>
+      </body>
+      </html>
+    `;
+  };
+
+  const handleGenerateReport = (period: ReportPeriod, periodLabel: string) => {
+    const now = new Date();
+    let startDate: Date | null = null;
+
+    switch (period) {
+      case 'last_week':    startDate = subDays(now, 7); break;
+      case 'last_2_weeks': startDate = subDays(now, 14); break;
+      case 'last_month':   startDate = subMonths(now, 1); break;
+      case 'last_2_months':startDate = subMonths(now, 2); break;
+      case 'last_3_months':startDate = subMonths(now, 3); break;
+      case 'last_6_months':startDate = subMonths(now, 6); break;
+      case 'all':          startDate = null; break;
+      default:             startDate = null;
+    }
+
+    const filteredReadings = readings.filter(r => {
+      if (!startDate) return true; // 'all' data
+      return new Date(r.date) >= startDate;
+    }).sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()); // Chronological descending
+
+    const htmlContent = generateReportHTML(filteredReadings, periodLabel);
+    const blob = new Blob([htmlContent], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const safePeriodLabel = periodLabel.replace(/[^a-zA-Z0-9]/g, '_');
+    a.download = `Reporte_PresionArt_Pro_${format(now, "yyyy-MM-dd")}_${safePeriodLabel}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    toast({
+      title: 'Reporte HTML Generado',
+      description: `El reporte para "${periodLabel}" ha sido descargado. Puede imprimirlo a PDF desde su navegador.`,
+    });
+  };
+
+
   if (!mounted) {
     return (
       <main className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-center mb-12 text-center">
           <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary mr-3 h-10 w-10 sm:h-12 sm:w-12">
             <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
-            <path d="M4 12h2l2-3 3 5 2-3 2 3h2"></path>
+            <path d="M4.5 12.5h2l1.75-2.5 3.5 5 1.75-2.5 1.5 2.5h2"></path>
           </svg>
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">PresionArt Pro</h1>
@@ -275,6 +433,7 @@ export default function Home() {
             onClearAll={handleClearAllData}
             patientInfo={patientInfo}
             readings={readings}
+            onGenerateReport={handleGenerateReport}
           />
           <input
             type="file"
@@ -336,6 +495,4 @@ export default function Home() {
     </main>
   );
 }
-    
-
     
