@@ -26,7 +26,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import type { PatientInfo, BloodPressureReading, ReportPeriod } from '@/app/page';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 
 
@@ -75,8 +75,8 @@ const DataManagementControls: React.FC<DataManagementControlsProps> = ({
       message += `Paciente: ${patientInfo.name}\n`;
     }
     if (readings.length > 0) {
-      const latestReading = readings.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
-      message += `Última lectura (${format(new Date(latestReading.date), 'dd MMM yyyy, HH:mm', { locale: es })}): ${latestReading.systolic}/${latestReading.diastolic} mmHg, Pulso: ${latestReading.pulse} lpm\n`;
+      const latestReading = readings.sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime())[0];
+      message += `Última lectura (${format(parseISO(latestReading.date), 'dd MMM yyyy, HH:mm', { locale: es })}): ${latestReading.systolic}/${latestReading.diastolic} mmHg, Pulso: ${latestReading.pulse} lpm\n`;
     }
     message += `\nPor favor, adjunta el archivo 'presionart_pro_datos.json' que puedes generar con el botón "Descargar Datos" en la aplicación.`;
     
@@ -96,8 +96,8 @@ const DataManagementControls: React.FC<DataManagementControlsProps> = ({
     }
 
     if (readings.length > 0) {
-      const latestReading = readings.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
-      body += `Última lectura (${format(new Date(latestReading.date), 'dd MMM yyyy, HH:mm', { locale: es })}): ${latestReading.systolic}/${latestReading.diastolic} mmHg, Pulso: ${latestReading.pulse} lpm (Mano: ${latestReading.hand})\n`;
+      const latestReading = readings.sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime())[0];
+      body += `Última lectura (${format(parseISO(latestReading.date), 'dd MMM yyyy, HH:mm', { locale: es })}): ${latestReading.systolic}/${latestReading.diastolic} mmHg, Pulso: ${latestReading.pulse} lpm (Mano: ${latestReading.hand})\n`;
     } else {
       body += `Aún no hay lecturas registradas.\n`;
     }
@@ -129,7 +129,9 @@ const DataManagementControls: React.FC<DataManagementControlsProps> = ({
           Gestión de Datos y Reportes
         </CardTitle>
         <CardDescription>
-          Administra tus datos. Para compartir, primero usa "Descargar Datos" para obtener el archivo JSON, luego usa los botones de WhatsApp/Email para redactar un mensaje y adjunta el archivo manualmente. Para generar un reporte PDF, genera el reporte HTML y luego utiliza la opción "Imprimir a PDF" de tu navegador.
+          Administra tus datos. Para compartir, primero usa "Descargar Datos" para obtener el archivo JSON, luego usa los botones de WhatsApp/Email para redactar un mensaje y adjunta el archivo manualmente. 
+          Para generar un reporte PDF, primero genera el reporte HTML y luego utiliza la opción "Imprimir a PDF" de tu navegador. 
+          Para incluir las gráficas en un PDF, usa la función "Imprimir a PDF" del navegador sobre la página completa de la aplicación (no sólo el reporte HTML).
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -208,3 +210,6 @@ const DataManagementControls: React.FC<DataManagementControlsProps> = ({
 };
 
 export default DataManagementControls;
+
+
+    

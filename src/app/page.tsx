@@ -10,7 +10,7 @@ import DataManagementControls from '@/components/DataManagementControls';
 import EditReadingModal from '@/components/EditReadingModal';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { format, subDays, subMonths } from 'date-fns';
+import { format, subDays, subMonths, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 
 export interface BloodPressureReading {
@@ -90,7 +90,7 @@ export default function Home() {
       ...readingData, 
       id: new Date().toISOString() + Math.random().toString(36).substring(2, 15),
     };
-    setReadings((prevReadings) => [newReading, ...prevReadings]);
+    setReadings((prevReadings) => [newReading, ...prevReadings].sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime()));
   };
 
   const deleteReading = (id: string) => {
@@ -109,6 +109,7 @@ export default function Home() {
   const updateReading = (updatedReading: BloodPressureReading) => {
     setReadings((prevReadings) => 
       prevReadings.map(r => r.id === updatedReading.id ? updatedReading : r)
+      .sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime())
     );
     toast({
       title: 'Lectura Actualizada',
@@ -173,7 +174,8 @@ export default function Home() {
           
           if (parsedData && Array.isArray(parsedData.readings)) {
             setPatientInfo(parsedData.patientInfo || null);
-            setReadings(parsedData.readings); 
+            // Ensure readings are sorted by date descending upon loading
+            setReadings(parsedData.readings.sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime())); 
             toast({
               title: 'Datos Cargados',
               description: 'La información ha sido cargada exitosamente desde el archivo.',
@@ -233,6 +235,7 @@ export default function Home() {
     if (patientInfo) {
       patientInfoHtml = `
         <h3>Información del Paciente</h3>
+        ${patientInfo.photoDataUri ? `<img src="${patientInfo.photoDataUri}" alt="Foto del paciente" style="max-width: 150px; max-height: 150px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #ddd;"/>` : ''}
         <p><strong>Nombre:</strong> ${patientInfo.name || 'N/A'}</p>
         <p><strong>Peso:</strong> ${patientInfo.weight ? patientInfo.weight + ' kg' : 'N/A'}</p>
         <p><strong>Talla:</strong> ${patientInfo.height ? patientInfo.height + ' cm' : 'N/A'}</p>
@@ -258,8 +261,8 @@ export default function Home() {
           <tbody>
             ${filteredReadings.map(r => `
               <tr>
-                <td>${format(new Date(r.date), 'dd/MM/yyyy', { locale: es })}</td>
-                <td>${format(new Date(r.date), 'HH:mm', { locale: es })}</td>
+                <td>${format(parseISO(r.date), 'dd/MM/yyyy', { locale: es })}</td>
+                <td>${format(parseISO(r.date), 'HH:mm', { locale: es })}</td>
                 <td>${r.systolic}</td>
                 <td>${r.diastolic}</td>
                 <td>${r.pulse}</td>
@@ -284,19 +287,23 @@ export default function Home() {
         <title>Reporte de Presión Arterial - PresionArt Pro</title>
         <style>
           body { font-family: Arial, sans-serif; margin: 20px; line-height: 1.6; color: #333; }
-          .container { max-width: 800px; margin: auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
-          h1, h2, h3 { color: #0056b3; } /* Primary color from theme */
+          .container { max-width: 800px; margin: auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+          h1, h2, h3 { color: hsl(var(--primary)); } /* Primary color from theme */
           h1 { text-align: center; margin-bottom: 30px; }
-          h2 { border-bottom: 2px solid #0056b3; padding-bottom: 5px; margin-top: 30px; }
+          h2 { border-bottom: 2px solid hsl(var(--primary)); padding-bottom: 5px; margin-top: 30px; }
+          h3 { margin-top: 20px; margin-bottom: 10px; color: hsl(var(--secondary-foreground));}
           table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.9em; }
           th, td { border: 1px solid #ddd; padding: 8px 10px; text-align: left; }
           th { background-color: #f2f2f2; font-weight: bold; }
           tr:nth-child(even) { background-color: #f9f9f9; }
           .footer { text-align: center; margin-top: 30px; font-size: 0.8em; color: #777; }
-          .no-print { display: none; } /* For future use if we add print-specific styles */
+          .no-print { display: none; } 
+          img { object-fit: cover; }
           @media print {
             .no-print { display: block; }
             button { display: none; }
+            body { margin: 0; box-shadow: none; border: none; }
+            .container { border: none; box-shadow: none; max-width: 100%; }
           }
         </style>
       </head>
@@ -316,6 +323,7 @@ export default function Home() {
           <div class="footer">
             <p>&copy; ${new Date().getFullYear()} gabogmx. Todos los derechos reservados. PresionArt Pro.</p>
             <p>Este reporte es generado por PresionArt Pro. Consulte a su médico para una interpretación profesional de estos datos.</p>
+            <p class="no-print">Para guardar como PDF, use la opción "Imprimir" de su navegador y seleccione "Guardar como PDF". Las gráficas dinámicas de la aplicación no se incluyen en este reporte HTML.</p>
           </div>
         </div>
         <script>
@@ -344,8 +352,8 @@ export default function Home() {
 
     const filteredReadings = readings.filter(r => {
       if (!startDate) return true; // 'all' data
-      return new Date(r.date) >= startDate;
-    }).sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()); // Chronological descending
+      return parseISO(r.date) >= startDate;
+    }).sort((a,b) => parseISO(b.date).getTime() - parseISO(a.date).getTime()); // Chronological descending
 
     const htmlContent = generateReportHTML(filteredReadings, periodLabel);
     const blob = new Blob([htmlContent], { type: 'text/html' });
@@ -495,4 +503,6 @@ export default function Home() {
     </main>
   );
 }
+    
+
     
