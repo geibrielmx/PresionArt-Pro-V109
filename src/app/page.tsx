@@ -36,7 +36,7 @@ export interface AppData {
   appVersion: string;
 }
 
-const APP_VERSION = "1.0.10"; 
+const APP_VERSION = "1.0.11"; 
 const LOCAL_STORAGE_KEY = 'presionArtProData_v1'; 
 
 export type ReportPeriod = 
@@ -219,15 +219,15 @@ export default function Home() {
     setIsReadingsListExpanded(prev => !prev);
   };
 
-  const getStatusInfoForReport = (systolic: number, diastolic: number): string => {
-    if (systolic < 90 || diastolic < 60) return 'Baja';
-    if (systolic < 120 && diastolic < 80) return 'Óptima';
-    if (systolic >= 120 && systolic <= 129 && diastolic < 80) return 'Normal';
-    if ((systolic >= 130 && systolic <= 139) || (diastolic >= 80 && diastolic <= 89)) return 'Normal-Alta';
-    if ((systolic >= 140 && systolic <= 159) || (diastolic >= 90 && diastolic <= 99)) return 'Hipertensión Grado 1';
-    if ((systolic >= 160 && systolic < 180) || (diastolic >= 100 && diastolic < 110)) return 'Hipertensión Grado 2';
-    if (systolic >= 180 || diastolic >= 110) return 'Hipertensión Grado 3 / Crisis';
-    return 'N/D';
+  const getStatusInfoForReport = (systolic: number, diastolic: number): { text: string; className: string } => {
+    if (systolic < 90 || diastolic < 60) return { text: 'Baja', className: 'status-low' };
+    if (systolic < 120 && diastolic < 80) return { text: 'Óptima', className: 'status-optimal' };
+    if (systolic >= 120 && systolic <= 129 && diastolic < 80) return { text: 'Normal', className: 'status-normal' };
+    if ((systolic >= 130 && systolic <= 139) || (diastolic >= 80 && diastolic <= 89)) return { text: 'Normal-Alta', className: 'status-high-normal' };
+    if ((systolic >= 140 && systolic <= 159) || (diastolic >= 90 && diastolic <= 99)) return { text: 'Hipertensión Grado 1', className: 'status-hypertension-1' };
+    if ((systolic >= 160 && systolic < 180) || (diastolic >= 100 && diastolic < 110)) return { text: 'Hipertensión Grado 2', className: 'status-hypertension-2' };
+    if (systolic >= 180 || diastolic >= 110) return { text: 'Hipertensión Grado 3 / Crisis', className: 'status-hypertension-3' };
+    return { text: 'N/D', className: 'status-nd' };
   };
 
   const generateReportHTML = (filteredReadings: BloodPressureReading[], periodLabel: string): string => {
@@ -259,18 +259,20 @@ export default function Home() {
             </tr>
           </thead>
           <tbody>
-            ${filteredReadings.map(r => `
-              <tr>
+            ${filteredReadings.map(r => {
+              const status = getStatusInfoForReport(r.systolic, r.diastolic);
+              return `
+              <tr class="${status.className}">
                 <td>${format(parseISO(r.date), 'dd/MM/yyyy', { locale: es })}</td>
                 <td>${format(parseISO(r.date), 'HH:mm', { locale: es })}</td>
                 <td>${r.systolic}</td>
                 <td>${r.diastolic}</td>
                 <td>${r.pulse}</td>
                 <td style="text-transform: capitalize;">${r.hand}</td>
-                <td>${getStatusInfoForReport(r.systolic, r.diastolic)}</td>
+                <td>${status.text}</td>
                 <td>${r.notes || '—'}</td>
               </tr>
-            `).join('')}
+            `}).join('')}
           </tbody>
         </table>
       `;
@@ -294,15 +296,30 @@ export default function Home() {
           h3 { margin-top: 20px; margin-bottom: 10px; color: hsl(240, 10%, 3.9%);}
           table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.9em; }
           th, td { border: 1px solid #ddd; padding: 8px 10px; text-align: left; }
-          th { background-color: #f2f2f2; font-weight: bold; }
+          th { background-color: #f0f0f0; font-weight: bold; }
           tr:nth-child(even) { background-color: #f9f9f9; }
           .footer { text-align: center; margin-top: 30px; font-size: 0.8em; color: #777; }
           .important-note { background-color: #fff3cd; border-left: 5px solid #ffeeba; padding: 10px; margin-top: 20px; font-size: 0.9em; }
+          
+          /* Status Colors for Table Rows */
+          .status-low { background-color: #e0f2fe; } /* Light Blue */
+          .status-optimal { background-color: #dcfce7; } /* Light Green */
+          .status-normal { background-color: #fef9c3; } /* Light Yellow */
+          .status-high-normal { background-color: #ffedd5; } /* Light Orange */
+          .status-hypertension-1 { background-color: #fee2e2; } /* Light Red */
+          .status-hypertension-2 { background-color: #fecaca; } /* Medium Red */
+          .status-hypertension-3 { background-color: #fca5a5; color: #7f1d1d; font-weight: bold; } /* Darker Red */
+          .status-nd { background-color: #f3f4f6; } /* Light Gray for N/D */
+
           @media print {
             button { display: none; }
             .important-note { border: 1px solid #ddd; background-color: #f9f9f9;}
-            body { margin: 0; box-shadow: none; border: none; }
+            body { margin: 0; box-shadow: none; border: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .container { border: none; box-shadow: none; max-width: 100%; }
+            tr { page-break-inside: avoid; }
+            .status-low, .status-optimal, .status-normal, .status-high-normal, .status-hypertension-1, .status-hypertension-2, .status-hypertension-3, .status-nd {
+                background-color: inherit !important; /* Override for print if needed, but modern browsers handle it well */
+            }
           }
         </style>
       </head>
@@ -380,7 +397,7 @@ export default function Home() {
         <div className="flex items-center justify-center mb-12 text-center">
           <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary mr-3 h-10 w-10 sm:h-12 sm:w-12">
             <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
-            <path d="M4.5 12.5h2l1.75-2.5 3.5 5 1.75-2.5 1.5 2.5h2"></path>
+            <path d="M4.5 12.5h2l1.75-2.5L11 15l1.75-2.5 1.5 2.5h2"></path>
           </svg>
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">PresionArt Pro</h1>
@@ -404,7 +421,7 @@ export default function Home() {
         <div className="flex items-center justify-center text-center">
            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary mr-3 h-10 w-10 sm:h-12 sm:w-12">
             <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
-            <path d="M4.5 12.5h2l1.75-2.5 3.5 5 1.75-2.5 1.5 2.5h2"></path>
+            <path d="M4.5 12.5h2l1.75-2.5L11 15l1.75-2.5 1.5 2.5h2"></path>
            </svg>
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-primary">PresionArt Pro</h1>
@@ -503,8 +520,4 @@ export default function Home() {
     </main>
   );
 }
-    
-
-    
-
     
